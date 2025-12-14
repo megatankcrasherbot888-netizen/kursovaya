@@ -1585,6 +1585,7 @@ input[type="radio"]:checked::after {
 
 }
 
+
 @media (max-width: 562px) {
     .main-container h1{
         margin: 0 auto;
@@ -1597,5 +1598,5 @@ input[type="radio"]:checked::after {
         width: 140px;
     }
 }
-
+/*ываываываываываываАААААААААываыва*/
 
