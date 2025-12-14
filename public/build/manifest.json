@@ -1,7 +1,7 @@
 {
   "resources/css/app.css": {
     "file": "assets/app-DMPVA9wG.css",
-    "src": "resources/css/app.css",
+    "src": "public/css/style.css",
     "isEntry": true,
     "name": "app",
     "names": [
