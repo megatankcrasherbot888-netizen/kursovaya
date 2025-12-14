@@ -1,24 +1,58 @@
 <x-app-layout>
-    <div>
+    <div class="question-container">
+        <div class="main-container">
+            <h1>Система для эффективного сбора мнений и наглядной визуализации результатов.</h1>
+            <svg width="180" height="180" viewBox="0 0 65 61" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g clip-path="url(#clip0_280_94)">
+                    <circle cx="30.5" cy="30.5" r="25" stroke="#966EBD" stroke-width="11"/>
+                    <rect x="20.7466" y="19.1206" width="24.0901" height="11" transform="rotate(44.7671 20.7466 19.1206)" fill="#FFC26D"/>
+                    <rect x="30.0403" y="28.3389" width="38.507" height="11" transform="rotate(-45.2329 30.0403 28.3389)" fill="#FFC26D"/>
+                </g>
+                <defs>
+                    <clipPath id="clip0_280_94">
+                        <rect width="65" height="61" fill="white"/>
+                    </clipPath>
+                </defs>
+            </svg>
 
-        @guest
-            <h1>Добро пожаловать в Систему Опросов!</h1>
-            <p style="margin-top: 20px; color: #666;">
-                Чтобы проходить опросы или создавать свои, вам необходимо войти в систему.
-            </p>
-        @endguest
+        </div>
 
-        @auth
-            <h1>Привет, {{ Auth::user()->name }}!</h1>
-            <p style="margin-top: 20px;">
-                Вы успешно авторизованы. Ваша роль: <strong>{{ Auth::user()->role }}</strong>
-            </p>
-
-            <div style="margin-top: 40px; border: 1px dashed #ccc; padding: 20px;">
-                <h3>Здесь будет список ваших опросов</h3>
-                <p>(Этот блок мы сделаем позже)</p>
+        <div class="main-container">
+            <div class="question-card">
+                <p>Проходи опросы других пользователей</p>
+                <a href="{{ route('surveys.index') }}" class="nav-link1">Пройти опрос</a>
             </div>
-        @endauth
+            <div class="question-card">
+                <p>Создавай свои опросы для других</p>
+                <a href="{{ route('surveys.create') }}" class="nav-link2">Создать опрос</a>
+            </div>
+        </div>
+        <div class="main-container">
+            <h1>Количество опросов на сайте: {{ $totalSurveysCount }}</h1>
+            <p>И это число растет с каждым днем!</p>
+        </div>
+
+        {{-- 2. Топ пользователей --}}
+        <section class="top-users-section">
+            <div class="top-users-card">
+                <h4>Топ пользователей:</h4>
+                <p class="subtitle">по пройденным опросам за месяц</p>
+
+                    @foreach($topUsers as $user)
+                        <div class="user-row">
+                            <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
+                            <div class="user-info">
+                                <a href="{{ route('user.profile', $user['id']) }}" style="text-decoration: none;">
+                        <span class="name" style="color: {{ $user['is_admin'] ? '#8a2be2' : 'inherit' }};">
+                            {{ $user['name'] }}
+                        </span>
+                                </a>
+                            </div>
+                            <div class="user-score">{{ $user['count'] }}</div>
+                        </div>
+                    @endforeach
+            </div>
+        </section>
 
     </div>
 </x-app-layout>

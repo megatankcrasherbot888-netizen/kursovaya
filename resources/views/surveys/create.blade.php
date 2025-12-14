@@ -276,15 +276,15 @@
                 let optionsToLoad = (data && data.options) ? data.options : [];
                 if (optionsToLoad.length === 0) optionsToLoad.push('');
 
-                optionsToLoad.forEach(opt => {
+                optionsToLoad.forEach((opt, index) => {
                     const optText = typeof opt === 'object' ? opt.option_text : opt;
                     html += `
                         <div class="option-row" style="display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;">
                             <div style="width: 100%">
-                                 <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" value="${optText}" placeholder="Ответ 1">
+                                 <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" value="${optText}" placeholder="Ответ ${index + 1}">
                                  <div class="error-msg"></div>
                             </div>
-                            <button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>
+                            ${index > 0 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>` : ''}
                         </div>`;
                 });
 

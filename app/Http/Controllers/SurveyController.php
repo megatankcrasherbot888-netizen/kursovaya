@@ -20,6 +20,8 @@ use App\Models\User; // <-- ДОБАВИТЬ ЭТУ СТРОКУ
 use Illuminate\Support\Facades\Validator; // <-- ДОБАВИТЬ ЭТОТ ИМПОРТ
 
 
+
+
 use App\Exports\SurveyFullExport;
 use App\Exports\SurveySummarySheet; // Используется для получения данных для PDF
 
@@ -29,6 +31,7 @@ use App\Exports\SurveySummarySheet; // Используется для полу�
 
 class SurveyController extends Controller
 {
+
     // Вспомогательная функция для расчета статистики пользователя
     private function getUserStats(User $user)
     {
@@ -384,6 +387,16 @@ class SurveyController extends Controller
         return $redirect;
     }
 
+    private function getSurveyCookieKey(Survey $survey)
+    {
+        // Используем ID и метку времени, чтобы ключ менялся при удалении/пересоздании
+        // даже если ID совпадет.
+        $unique_string = $survey->id . '_' . $survey->created_at->timestamp;
+        // Это гарантирует, что если опрос удалили и создали новый,
+        // но с тем же ID, ключ куки будет другим, если created_at изменилась.
+        return 'survey_completed_' . md5($unique_string);
+    }
+
     // Не забудь добавить импорты наверху файла:
 
 // ... внутри класса SurveyController ...
@@ -428,13 +441,17 @@ class SurveyController extends Controller
         }
 
         if (!Auth::check()) {
-            $guestKey = 'survey_completed_' . $survey->id;
+            // ИСПОЛЬЗУЕМ НОВУЮ ВСПОМОГАТЕЛЬНУЮ ФУНКЦИЮ
+            $guestKey = $this->getSurveyCookieKey($survey);
 
-            if (request()->cookie($guestKey)) {
-                abort(403, 'Вы уже проходили этот опрос.');
+            // ИСПРАВЛЕНИЕ 2: Проверяем, что кука установлена и имеет значение 'true'
+            // Кука устанавливается в storeAnswer как 'true'.
+            $cookieValue = request()->cookie($guestKey);
+
+            if ($cookieValue && $cookieValue !== '0' && $cookieValue !== '') {
+                abort(403, 'Вы уже проходили этот опрос');
             }
         }
-
         // Проверка доступа
         if ($survey->access_type == 'registered' && !Auth::check()) {
             abort(403, 'Этот опрос доступен только авторизованным пользователям.');
@@ -501,10 +518,15 @@ class SurveyController extends Controller
 
         /** * ❌ Защита от повторного прохождения для гостя */
         if (!Auth::check()) {
-            $guestKey = 'survey_completed_' . $survey->id;
+            // ИСПОЛЬЗУЕМ НОВУЮ ВСПОМОГАТЕЛЬНУЮ ФУНКЦИЮ
+            $guestKey = $this->getSurveyCookieKey($survey);
 
-            if ($request->cookie($guestKey)) {
-                abort(403, 'Вы уже проходили этот опрос. Повторное прохождение недоступно.');
+            // ИСПРАВЛЕНИЕ 2: Проверяем, что кука установлена и имеет значение 'true'
+            // Кука устанавливается в storeAnswer как 'true'.
+            $cookieValue = request()->cookie($guestKey);
+
+            if ($cookieValue && $cookieValue !== '0' && $cookieValue !== '') {
+                abort(403, 'Вы уже проходили этот опрос');
             }
         }
 
@@ -520,7 +542,7 @@ class SurveyController extends Controller
         // 2. Создаем запись
         $entry = SurveyEntry::create([
             'survey_id' => $survey->id,
-            'user_id'   => Auth::id(),
+            'user_id' => Auth::check() ? Auth::id() : null,
             'duration'  => $duration
         ]);
 
@@ -574,10 +596,17 @@ class SurveyController extends Controller
          * ✅ ШАГ 2 — СТАВИМ COOKIE ДЛЯ ГОСТЯ
          * именно ЗДЕСЬ, перед return
          */
-        $response = redirect()->route('surveys.entry', $entry->id);
 
-        if (!Auth::check()) {
-            $cookieName = 'survey_completed_' . $survey->id;
+        if (Auth::check()) {
+            $response = redirect()->route('surveys.entry', $entry->id);
+        } else {
+            // Гостя перенаправляем на публичную страницу (например, список опросов) с сообщением.
+            // Это предотвратит попытку показать страницу 'entry' неавторизованному пользователю
+            // и последующий редирект на вход.
+            $response = redirect()->route('surveys.index')->with('success', 'Опрос успешно пройден!');
+
+            // ИСПОЛЬЗУЕМ НОВУЮ ВСПОМОГАТЕЛЬНУЮ ФУНКЦИЮ
+            $cookieName = $this->getSurveyCookieKey($survey);
 
             // 525600 минут = 1 год
             $response->withCookie(cookie(
@@ -590,6 +619,74 @@ class SurveyController extends Controller
         return $response;
     }
 
+    public function mainPage(Request $request)
+    {
+        // 1. Счетчик всех активных опросов
+        // Предполагаем, что активные опросы - это те, которые не 'deleted' и не 'blocked'.
+        // Если у вас нет явных полей 'deleted'/'blocked', используем просто whereNull('deleted_at')
+        // и предполагаем, что заблокированные не выставляются в БД.
+        $totalSurveysCount = Survey::count(); // Самый простой вариант - посчитать все
+        // Более точный вариант, если есть soft deletes:
+        // $totalSurveysCount = Survey::whereNull('deleted_at')->count();
+
+
+        // 2. Логика для Топ-пользователей (как на странице index.blade.php)
+        // За последние 30 дней.
+        $lastMonth = Carbon::now()->subDays(30);
+
+        $topUserIds = SurveyEntry::select('user_id', DB::raw('count(distinct survey_id) as taken_count'))
+            ->whereNotNull('user_id')
+            ->where('created_at', '>=', $lastMonth)
+            ->groupBy('user_id')
+            ->orderByDesc('taken_count')
+            ->limit(5)
+            ->pluck('user_id')
+            ->toArray();
+
+        // Получаем пользователей и добавляем их, даже если они не в топ-5, но есть в системе,
+        // но это усложнит задачу, пока просто возьмем топ-5, как на странице опросов.
+
+        // Получаем информацию о пользователях
+
+
+        $topUsersData = User::whereIn('id', $topUserIds)
+            ->get() // <--- Исправлено: просто get()
+            ->keyBy('id');
+
+        $topUsers = [];
+        $entryCounts = SurveyEntry::select('user_id', DB::raw('count(distinct survey_id) as count'))
+            ->whereIn('user_id', $topUserIds)
+            ->where('created_at', '>=', $lastMonth)
+            ->groupBy('user_id')
+            ->get()
+            ->keyBy('user_id');
+
+        foreach ($topUserIds as $userId) {
+            $user = $topUsersData->get($userId);
+            if ($user) {
+                $count = $entryCounts->get($userId)->count ?? 0;
+                $topUsers[] = [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    // Используем свойство/аксессор is_admin, которое, судя по всему,
+                    // определено в вашей модели User.
+                    'is_admin' => $user->is_admin ?? false,
+                    'count' => $count,
+                    'avatar' => 'https://via.placeholder.com/50' // Заглушка
+                ];
+            }
+        }
+
+        // ВАЖНО: Если вы хотите, чтобы `mainPage` использовал метод `getUserStats`
+        // или логику `index.blade.php`, нужно убедиться, что она доступна.
+        // Я скопировал логику из `index.blade.php` для единообразия.
+
+
+        return view('main_page', [
+            'totalSurveysCount' => $totalSurveysCount,
+            'topUsers' => $topUsers,
+        ]);
+    }
 
     // 3. СТРАНИЦА РЕЗУЛЬТАТОВ
 

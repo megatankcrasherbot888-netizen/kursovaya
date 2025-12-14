@@ -1211,6 +1211,9 @@ input[type="radio"]:checked::after {
     .file-upload .nav-link2{
         width: 100%;
         box-sizing: border-box;
+        display: block;
+        text-align: center;
+        margin-top: 0.5rem;
     }
     .question-content .nav-link2{
         width: 100%;
@@ -1384,9 +1387,11 @@ input[type="radio"]:checked::after {
 
 /*СТРАНИЦА ПРОХОЖДЕНИЯ*/
 .question-container {
-    max-width: 800px;
+    max-width: 54rem;
     margin: auto;
     padding: 20px;
+    line-height: 1.4;
+
 }
 
 .question-card {
@@ -1414,8 +1419,8 @@ input[type="radio"]:checked::after {
     margin: 1rem 0 0 0;
 }
 
-.question-container .nav-link1 {
-    margin-left: 1rem;
+.question-container .nav-link2 {
+    margin-right: 1rem;
 }
 
 .question-card h3 {
@@ -1502,14 +1507,95 @@ input[type="radio"]:checked::after {
     /* Важно: не добавляйте здесь отступов, чтобы не ломать выравнивание */
 }
 
+
+
+
+
+.main-container{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 0 2rem 0;
+    gap: 1rem;
+}
+
+.main-container:nth-child(3){
+    flex-wrap: wrap;
+    display: flex;
+    gap: 0;
+    text-align: center;
+}
+.main-container h1{
+    width: 40rem;
+    margin: 0 auto;
+    font-size: 2rem;
+
+}
+
+.main-container .question-card{
+    max-width: 24.5rem;
+    margin: auto;
+
+}
+
+.main-container p{
+    margin: auto auto 1rem auto;
+    font-size: 1.6rem;
+}
+.main-container .nav-link1, .main-container .nav-link2{
+    margin: 0;
+    display: block;
+    font-size: 1.4rem;
+    text-align: center;
+}
+
 @media (max-width: 700px) {
     .question-container .nav-link2 {
         width: 100%;
         box-sizing: border-box;
+        font-size: 1.1rem;
     }
 
     .question-container .nav-link1 {
         width: 100%;
         box-sizing: border-box;
+        font-size: 1.1rem;
+        display: block;
+        text-align: center;
+    }
+    .main-container {
+        flex-wrap: wrap;
+    }
+    .main-container svg{
+        margin: auto;
+    }
+    .main-container h1{
+
+        font-size: 1.6rem;
+        text-align: center;
+        width: 100%;
+    }
+    .main-container p{
+        font-size: 1.4rem;
+    }
+    .main-container .question-card{
+        width: 100%;
+        max-width: 100%;
+    }
+
+}
+
+@media (max-width: 562px) {
+    .main-container h1{
+        margin: 0 auto;
+        font-size: 1.5rem;
+    }
+    .main-container p{
+        font-size: 1.3rem;
+    }
+    .main-container svg{
+        width: 140px;
     }
 }
+
+

@@ -7,13 +7,8 @@ use App\Http\Controllers\AdminController;
 use App\Http\Middleware\IsAdmin;
 
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [SurveyController::class, 'mainPage'])->name('main_page');
 
-Route::get('/', function () {
-    return view('main_page');
-})->name('main_page');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
