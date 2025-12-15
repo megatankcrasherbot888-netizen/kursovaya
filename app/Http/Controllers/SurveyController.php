@@ -15,19 +15,10 @@ use Illuminate\Support\Facades\Storage;
 use App\Exports\SurveyRawSheet;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
-// app/Http/Controllers/SurveyController.php
 use App\Models\User; // <-- ДОБАВИТЬ ЭТУ СТРОКУ
 use Illuminate\Support\Facades\Validator; // <-- ДОБАВИТЬ ЭТОТ ИМПОРТ
-
-
-
-
 use App\Exports\SurveyFullExport;
 use App\Exports\SurveySummarySheet; // Используется для получения данных для PDF
-
-// ... другие импорты ...
-
-// ...
 
 class SurveyController extends Controller
 {
@@ -217,7 +208,7 @@ class SurveyController extends Controller
         $validatedData = $request->validate([
             'title' => 'required|string|max:255',
             'access_type' => 'required|in:public,registered,link',
-            'start_date' => 'required|date|before_or_equal:now', // <--- ИСПРАВЛЕННО
+            'start_date' => 'required|date', // <--- ИСПРАВЛЕННО
             //            // Дата окончания обязательна, если опрос не "бесконечный"
 
             'is_infinite' => 'boolean',
@@ -248,7 +239,6 @@ class SurveyController extends Controller
             'questions.*.options.*.max' => 'Вариант ответа не должен превышать 255 символов.',
             'end_date.required_if' => 'Дата окончания обязательна, если опрос не является бессрочным.',
             'end_date.after' => 'Дата окончания должна быть позже даты начала.',
-            'start_date.before_or_equal' => 'Дата начала не может быть установлена в будущем.', // <--- НОВОЕ СООБЩЕНИЕ
         ]);
 
 
@@ -665,6 +655,11 @@ class SurveyController extends Controller
             $user = $topUsersData->get($userId);
             if ($user) {
                 $count = $entryCounts->get($userId)->count ?? 0;
+
+                $avatarPath = $user->avatar_path
+                    ? asset('storage/' . $user->avatar_path)
+                    : 'https://ui-avatars.com/api/?background=E6E6E6&color=000&name=' . urlencode($user->name);
+
                 $topUsers[] = [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -672,7 +667,7 @@ class SurveyController extends Controller
                     // определено в вашей модели User.
                     'is_admin' => $user->is_admin ?? false,
                     'count' => $count,
-                    'avatar' => 'https://via.placeholder.com/50' // Заглушка
+                    'avatar' => $avatarPath // Заглушка
                 ];
             }
         }
