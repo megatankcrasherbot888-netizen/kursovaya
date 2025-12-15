@@ -1690,3 +1690,8 @@ input[type="radio"]:checked::after {
     border: none;
 }
 
+.question-container .user-info a span {
+    width: auto;
+    overflow: visible;
+
+}
