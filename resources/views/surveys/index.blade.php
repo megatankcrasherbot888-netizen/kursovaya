@@ -144,8 +144,8 @@
                     <div class="user-row">
                         <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                         <div class="user-info">
-                            <a href="{{ route('user.profile', $user['id']) }}" style="text-decoration: none;">
-                        <span class="name" style="color: {{ $user['is_admin'] ? '#8a2be2' : 'inherit' }};">
+                            <a href="{{ route('user.profile', $user['id']) }}">
+                        <span class="name" style="font-weight: {{ $user['is_admin'] ? 'bold' : 'normal' }}; color: {{ $user['is_admin'] ? '#966EBD' : 'black' }};">
                             {{ $user['name'] }}
                         </span>
                             </a>
