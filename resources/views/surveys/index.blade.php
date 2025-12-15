@@ -138,8 +138,7 @@
 
                 {{-- Mobile --}}
                 <div class="pagination-mobile">
-                    {{ $surveys->links('pagination::simple-default') }}
-
+                    {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
                 </div>
 
             </div>
