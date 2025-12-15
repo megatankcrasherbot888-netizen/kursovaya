@@ -377,14 +377,6 @@ input.input-error {
     font-size: 1.2rem;
 }
 
-.profile-card {
-    background: #fff;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    padding: 25px;
-    margin-bottom: 25px; /* Отступ между карточками */
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
 
 
 
@@ -1319,71 +1311,6 @@ input[type="radio"]:checked::after {
 
 
 
-/* --- Стили для результатов (Текст и Файлы) --- */
-
-/* Контейнер для списка ответов (с прокруткой) */
-.text-answers-list, .file-answers-list {
-    max-height: 250px; /* Высота как у графиков */
-    overflow-y: auto; /* Если много ответов - появится скролл */
-    border: 1px solid #f0f0f0;
-    border-radius: 4px;
-    background: #fafafa;
-    padding: 10px;
-}
-
-/* Элемент текстового ответа */
-.text-answer-item {
-    background: #fff;
-    padding: 10px;
-    border-bottom: 1px solid #eee;
-    margin-bottom: 5px;
-    border-radius: 4px;
-    font-size: 0.95rem;
-}
-
-/* Элемент файла */
-.file-answer-item {
-    background: #fff;
-    padding: 10px;
-    border: 1px solid #eee;
-    margin-bottom: 8px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.file-link {
-    color: #007bff;
-    text-decoration: underline;
-    font-weight: bold;
-    flex-grow: 1; /* Растягиваем ссылку */
-}
-
-/* Дата ответа (мелким серым) */
-.answer-date {
-    font-size: 0.75rem;
-    color: #999;
-    margin-top: 5px;
-    text-align: right;
-}
-
-.no-answers {
-    text-align: center;
-    color: #999;
-    font-style: italic;
-    padding: 20px;
-}
-
-/* Стиль селекта графиков */
-.chart-select {
-    padding: 4px;
-    font-size: 0.8rem;
-    border-radius: 4px;
-    border: 1px solid #ccc;
-    background: #fff;
-}
-
 
 .stats-container {
     display: grid;
@@ -1561,7 +1488,6 @@ input[type="radio"]:checked::after {
     word-spacing: normal; /* нормальное расстояние между словами */
     line-height: 1.4;
     resize: vertical; /* можно менять только высоту */
-    min-height: 4rem; /* аккуратная высота строк */
     transition: 0.2s;
 }
 
@@ -1695,3 +1621,302 @@ input[type="radio"]:checked::after {
     overflow: visible;
 
 }
+
+.profile-container {
+    max-width: 54rem;
+    margin: auto;
+    padding: 20px;
+    line-height: 1.4;
+    font-size: 1.3rem;
+}
+
+.profile-container h1{
+    margin: 0 0 1rem 0;
+}
+
+.profile-container .nav-link1{
+    margin-bottom: 1rem;
+    display: inline-block;
+}
+
+.cabinet {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 1rem;
+}
+.cabinet-card {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.cabinet img{
+    width: 7rem;
+    height: 7rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.cabinet-card label{
+    line-height: 1.2;
+    margin: 0;
+}
+.cabinet-card .nav-link1, .cabinet-card .nav-link2{
+    margin: 0 !important;
+}
+.cabinet-field {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+    align-items: center;
+    font-size: 1.3rem;
+}
+.question-card .nav-link1{
+    margin: 1rem 0 0 0;
+}
+.question-card .nav-link2{
+    margin: 1rem 0 0 0;
+}
+
+.cabinet-field input{
+    padding: 0.5rem;
+    margin-bottom: 0;
+    border: 0.15rem solid black;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-size: 1.1rem;
+    transition: 0.2s;
+}
+
+.cabinet-field input:focus {
+    outline: none;
+    border: 0.15rem solid #966EBD;
+}
+
+@media (max-width: 600px) {
+    .cabinet img{
+        width: 6rem;
+        height: 6rem;
+    }
+    .question-card .nav-link1, .question-card  .nav-link2{
+        font-size: 1.1rem;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+    .cabinet-field input{
+        width: 100%;
+    }
+    .cabinet-field {
+        font-size: 1.1rem;
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .profile-container .nav-link1{
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+        font-size: 1.1rem;
+    }
+}
+
+
+
+
+
+.results-container {
+    max-width: 64rem;
+    margin: auto;
+    padding: 20px;
+    line-height: 1.4;
+    font-size: 1.3rem;
+}
+
+.results-container .nav-link2 {
+    display: inline-block;
+}
+
+.text-answers-list, .file-answers-list {
+    max-height: 18rem;
+    overflow-y: auto;
+    border: 0.15rem solid black;
+    border-radius: 10px;
+    background: #fafafa;
+    padding: 10px;
+}
+
+.text-answer-item {
+    padding: 0.5rem;
+    border-bottom: 1px solid #000000;
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.file-answer-item {
+    padding: 0.5rem;
+    border: 1px solid #000000;
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.file-link {
+    color: #966EBD;
+    cursor: pointer;
+    font-weight: bold;
+    flex-grow: 1;
+}
+
+/* Дата ответа (мелким серым) */
+.answer-date {
+    font-size: 0.9rem;
+    color: #8c8c8c;
+    margin-top: 0.8rem;
+    text-align: right;
+}
+
+.no-answers {
+    text-align: center;
+    padding: 1rem;
+}
+
+
+.chart-select {
+    padding: 0.5rem;
+    font-size: 1rem;
+    border-radius: 10px;
+    border: 0.15rem solid black;
+    min-width: 9rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 1rem 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+.stat-card {
+    background: white;
+    padding: 1rem;
+    border-radius: 13px;
+    text-align: center;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.stat-card:first-child {
+    text-align: start;
+}
+.stat-card h3 {
+    font-size: 2.5rem;
+    color: #966EBD;
+    margin: 0;
+    text-align: center;
+}
+
+.stat-card h2 {
+    text-align: center;
+    margin: 1rem 0 0 0;
+}
+.stat-card p {
+    margin: 0.8rem 0 0 0;
+    text-align: center;
+}
+
+.stat-card .nav-link2, .stat-card .nav-link1 {
+    display: inline-block;
+    line-height: 1.2;
+}
+
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.chart-card {
+    background: white;
+    border-radius: 13px;
+    padding: 1rem;
+}
+
+.chart-card h4{
+    margin: 0;
+}
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #b5b5b5;
+    padding-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.stats-grid .stat-card canvas {
+    width: 100% !important;
+    height: 18rem !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.stat-card-wide {
+    grid-column: span 3;
+}
+
+.export-card{
+    background: white;
+    padding: 1rem;
+    border-radius: 13px;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.export-card div{
+    display: flex;
+    gap: 1rem;
+}
+
+
+@media (max-width: 768px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card-wide {
+        grid-column: span 1;
+    }
+    .export-card div .nav-link1, .export-card div .nav-link2{
+        font-size: 1.1rem;
+    }
+    .results-container {
+        font-size: 1.1rem;
+    }
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .results-grid {
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    }
+    .stat-card .nav-link2 {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+        font-size: 1.1rem;
+    }
+}
+

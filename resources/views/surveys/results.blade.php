@@ -3,18 +3,15 @@
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 
 
-    <div style="max-width: 1000px; margin: 40px auto; padding: 20px;">
+    <div class="results-container">
 
-        <div>
+        <div class="stat-card">
             @php
                 if (request('from') === 'my') {
-                    // Пришли из профиля
                     $backUrl = route('user.profile', $survey->user);
                 } elseif (request('my')) {
-                    // Пришли из вкладки "Мои опросы"
                     $backUrl = route('surveys.index', ['my' => 1]);
                 } else {
-                    // Пришли из "Опросы пользователей"
                     $backUrl = route('surveys.index');
                 }
             @endphp
@@ -23,17 +20,16 @@
 
 
 
-            <h1 style="font-size: 2rem; margin: 0;">Результаты опроса</h1>
-            <p style="color: #666;">{{ $survey->title }}</p>
-            <p style="color: #666;">
+            <h2>Результаты опроса</h2>
+            <p>{{ $survey->title }}</p>
+            <p>
                 Создатель опроса:
-                {{-- Ссылка на профиль с фиолетовым именем для админа --}}
                 <a href="{{ route('user.profile', $survey->user) }}"
-                   style="text-decoration: none; font-weight: bold; color: {{ $survey->user->is_admin ? '#8a2be2' : '#333' }};">
+                   style="text-decoration: none; font-weight: bold; color: {{ $survey->user->is_admin ? '#966EBD' : 'black' }};">
                     {{ $survey->user->name }}
                 </a>
             </p>
-            <p style="color: #666;">
+            <p>
                 Дата начала опроса: {{ \Carbon\Carbon::parse($survey->start_date)->format('d.m.Y H:i') }}
             </p>
 
@@ -54,16 +50,16 @@
                     <p>Среднее время (мин:сек)</p>
                 </div>
 
-                <div class="stat-card" style="grid-column: span 3;">
-                    <p style="margin-bottom: 10px; font-weight: bold;">Активность по дням</p>
-
-                    <div style="position: relative; height: 250px;">
+                <div class="stat-card stat-card-wide">
+                    <p>Активность по дням</p>
+                    <div>
                         <canvas id="peakChart"></canvas>
                     </div>
                 </div>
+
             </div>
         @else
-            <div style="background: #eef; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+            <div class="stat-card">
                 Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
             </div>
         @endif
@@ -84,7 +80,7 @@
                                 <option value="doughnut">Пончик</option>
                             </select>
                         @else
-                            <span class="badge badge-grey">
+                            <span class="badge">
                         {{ $question->type == 'text_input' ? 'Текстовые ответы' : 'Загруженные файлы' }}
                     </span>
                         @endif
@@ -100,6 +96,7 @@
                             @forelse($question->answers as $answer)
                                 <div class="text-answer-item">
                                     {{ $answer->value }}
+                                    <div class="answer-date">{{ $answer->user }}</div>
                                     <div class="answer-date">{{ $answer->created_at->format('d.m.Y H:i') }}</div>
                                 </div>
                             @empty
@@ -111,7 +108,7 @@
                         <div class="file-answers-list">
                             @forelse($question->answers as $answer)
                                 <div class="file-answer-item">
-                                    <span style="font-size: 1.2rem;">📎</span>
+                                    <span style="font-size: 1.2rem;"></span>
 
                                     <a href="{{ route('surveys.download', $answer->id) }}" class="file-link">
                                         Скачать файл
@@ -129,62 +126,30 @@
             @endforeach
         </div>
         @if($isCreator || auth()->user()->is_admin)
-            <div style="display: flex; gap: 10px;">
-                <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'xlsx']) }}" class="btn-export">
-                    📊 Excel
-                </a>
-                <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'csv']) }}" class="btn-export">
-                    📄 CSV
-                </a>
-                <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'pdf']) }}" class="btn-export">
-                    📕 PDF
-                </a>
+            <div class="export-card">
+                Экспорт результутов:
+                <div>
+                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'xlsx']) }}" class="nav-link1">
+                        Excel
+                    </a>
+                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'csv']) }}" class="nav-link2">
+                        CSV
+                    </a>
+                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'pdf']) }}" class="nav-link1">
+                        PDF
+                    </a>
+                </div>
+
             </div>
         @endif
     </div>
 
-    <style>
-        .stats-grid {
-            /* Было 1fr 1fr 2fr, делаем 3 равные колонки для карточек */
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            margin-bottom: 40px;
-        }
-        @media (max-width: 768px) {
-            .stats-grid { grid-template-columns: 1fr; }
-            .stat-card[style*="span 3"] { grid-column: span 1 !important; }
-        }
-        .stat-card {
-            background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; text-align: center;
-        }
-        .stat-card h3 { font-size: 2.5rem; color: #007bff; margin: 0; }
-        .stat-card p { color: #666; margin: 5px 0 0 0; }
-
-        .results-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px;
-        }
-        .chart-card {
-            background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px;
-        }
-        .chart-header {
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;
-        }
-        @media (max-width: 768px) {
-            .stats-grid { grid-template-columns: 1fr; }
-            .stat-card[style*="span 2"] { grid-column: span 1 !important; }
-        }
-    </style>
-
     <script>
-        // Хранилище созданных экземпляров графиков, чтобы можно было их уничтожать перед сменой типа
         const chartInstances = {};
         Chart.register(ChartDataLabels);
 
-        // Данные из PHP (Laravel передает массив как JSON)
         const chartsData = @json($chartsData);
 
-        // 1. Отрисовка графика "Пик нагрузки" (только для автора)
         @if($isCreator || auth()->user()->is_admin)
         const ctxPeak = document.getElementById('peakChart');
         if (ctxPeak) {
@@ -195,8 +160,8 @@
                     datasets: [{
                         label: 'Прохождения',
                         data: @json($stats['peak_counts'] ?? []),
-                        borderColor: '#007bff',
-                        backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                        borderColor: '#966EBD',
+                        backgroundColor: 'rgba(150, 110, 189, 0.1)',
                         fill: true,
                         tension: 0.4
                     }]
@@ -207,7 +172,10 @@
                     scales: {
                         y: {
                             beginAtZero: true,
-                            ticks: { stepSize: 1, precision: 0 }
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0
+                            }
                         }
                     },
                     plugins: {
@@ -222,8 +190,6 @@
         }
         @endif
 
-
-        // 2. Функция создания графика вопроса
         function createQuestionChart(canvasId, type, qId) {
             const ctx = document.getElementById(canvasId).getContext('2d');
             const data = chartsData[qId];
@@ -248,34 +214,39 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    // По умолчанию отключаем datalabels, включаем только для bar
                     plugins: {
                         datalabels: {
-                            display: false // ИЗМЕНЕНИЕ: Отключаем по умолчанию
+                            display: false
                         },
                         tooltip: {
                             callbacks: {
                                 label: function (context) {
                                     let value = context.raw;
                                     let percent = chartsData[qId].percent[context.dataIndex];
-                                    return context.label + ": " + value + " (" + percent + "%)"; // ИЗМЕНЕНИЕ: улучшенный вывод
+                                    return context.label + ": " + value + " (" + percent + "%)";
                                 }
                             }
                         }
                     },
-                    scales: {}, // Инициализация
+                    scales: {},
                 }
             };
 
-            // ——— НАСТРОЙКИ ДЛЯ ГИСТОГРАММЫ (BAR) ———
             if (type === 'bar') {
-                cfg.options.indexAxis = 'y'; // Горизонтальный
+                cfg.options.indexAxis = 'y';
 
                 cfg.options.scales = {
                     x: {
                         beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            callback: function(value) {
+                                if (Number.isInteger(value)) return value;
+                                return null;
+                            }
+                        }
                     },
-                    y: { // ИЗМЕНЕНИЕ: Убедитесь, что метки оси Y не обрезаются
+                    y: {
                         grid: { display: false }
                     }
                 };
@@ -286,7 +257,6 @@
                     }
                 };
 
-                // Включаем datalabels и настраиваем их
                 cfg.options.plugins.datalabels = {
                     anchor: 'end',
                     align: 'right',
@@ -296,22 +266,19 @@
                         let percent = chartsData[qId].percent[ctx.dataIndex];
                         return percent + "%";
                     },
-                    color: '#404040' // Цвет текста
+                    color: '#404040'
                 };
             }
 
-
-            // ——— НАСТРОЙКИ ДЛЯ PIE / DOUGHNUT ———
             if (type === 'pie' || type === 'doughnut') {
-                cfg.options.scales = {}; // Удаляем оси
+                cfg.options.scales = {};
 
-                // Включаем datalabels и настраиваем для круговых графиков (проценты внутри)
                 cfg.options.plugins.datalabels = {
                     formatter: (value, ctx) => {
                         let percent = chartsData[qId].percent[ctx.dataIndex];
-                        return percent > 5 ? percent + '%' : ''; // Показываем только если процент > 5
+                        return percent > 5 ? percent + '%' : '';
                     },
-                    color: '#fff', // Белый цвет текста
+                    color: '#fff',
                     textShadowBlur: 2,
                     textShadowColor: 'rgba(0,0,0,0.5)',
                     font: {
@@ -323,13 +290,10 @@
             chartInstances[canvasId] = new Chart(ctx, cfg);
         }
 
-
-        // 3. Функция переключения типа графика
         window.updateChartType = function(canvasId, newType, qId) {
             createQuestionChart(canvasId, newType, qId);
         }
 
-        // 4. Инициализация всех графиков при загрузке (по умолчанию Bar)
         document.addEventListener('DOMContentLoaded', function() {
             for (const [qId, data] of Object.entries(chartsData)) {
                 createQuestionChart('chart-' + qId, 'bar', qId);

@@ -1,14 +1,12 @@
-<section class="profile-card">
-    <header>
+<section class="question-card">
         <h3>Обновление пароля</h3>
         <p>Убедитесь, что ваша учетная запись использует длинный и случайный пароль.</p>
-    </header>
 
     <form method="post" action="{{ route('password.update') }}" novalidate>
         @csrf
         @method('put')
 
-        <div style="margin-bottom: 15px;">
+        <div class="cabinet-field">
             <label for="current_password">Текущий пароль</label>
             <input id="current_password" name="current_password" type="password"
                    class="@error('current_password', 'updatePassword') input-error @enderror">
@@ -17,7 +15,7 @@
             @enderror
         </div>
 
-        <div style="margin-bottom: 15px;">
+        <div class="cabinet-field">
             <label for="password">Новый пароль</label>
             <input id="password" name="password" type="password"
                    class="@error('password', 'updatePassword') input-error @enderror">
@@ -26,7 +24,7 @@
             @enderror
         </div>
 
-        <div style="margin-bottom: 15px;">
+        <div class="cabinet-field">
             <label for="password_confirmation">Повторите новый пароль</label>
             <input id="password_confirmation" name="password_confirmation" type="password"
                    class="@error('password_confirmation', 'updatePassword') input-error @enderror">
@@ -35,6 +33,6 @@
             @enderror
         </div>
 
-        <button type="submit" class="btn-save">Обновить пароль</button>
+        <button type="submit" class="nav-link2">Обновить пароль</button>
     </form>
 </section>

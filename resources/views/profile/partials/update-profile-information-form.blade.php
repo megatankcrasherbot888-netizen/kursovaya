@@ -1,46 +1,37 @@
-<section class="profile-card">
-    <header>
+<section class="question-card">
+
         <h3>Данные аккаунта</h3>
         <p>Обновите информацию своей учетной записи и адрес электронной почты.</p>
-    </header>
 
-    {{-- Форма для имени/email --}}
+
     <form id="profile-info-form" method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" novalidate>
         @csrf
         @method('patch')
 
         @php
-            // Единая логика для заглушки (серый фон 808080)
             $avatarUrl = $user->avatar_path
                 ? asset('storage/' . $user->avatar_path)
                 : 'https://ui-avatars.com/api/?background=E6E6E6&color=000&size=120&name=' . urlencode($user->name);
         @endphp
 
-        {{-- БЛОК АВАТАРКИ --}}
-        <div style="margin-bottom: 25px; text-align: center;">
+        <div class="cabinet">
             <img src="{{ $avatarUrl }}"
-                 alt="Аватар"
-                 style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; border: 2px solid #ddd;">
+                 alt="Аватар">
 
-            <div style="display: flex; justify-content: center; gap: 10px;">
+            <div class="cabinet-card">
 
-                {{-- 1. КНОПКА/ПОЛЕ ДЛЯ СМЕНЫ/ЗАГРУЗКИ АВАТАРА --}}
-                <label for="avatar_upload_input" class="nav-link2" style="cursor: pointer; display: inline-block;">
+                <label for="avatar_upload_input" class="nav-link2">
                     Сменить аватар
                 </label>
-                {{-- Это поле будет автоматически отправлять форму при выборе файла --}}
                 <input id="avatar_upload_input" name="avatar" type="file" accept="image/*" style="display: none;">
 
                 @error('avatar')
                 <div class="error-message">{{ $message }}</div>
                 @enderror
 
-                {{-- 2. КНОПКА ДЛЯ УДАЛЕНИЯ АВАТАРА (отображается только при наличии аватара) --}}
                 @if($user->avatar_path)
-                    {{-- Для удаления используем скрытое поле remove_avatar, которое отправится при клике --}}
                     <button type="submit" name="remove_avatar" value="1"
-                            class="nav-link2"
-                            style="background-color: #dc3545; color: white; border: none; cursor: pointer; display: inline-block;">
+                            class="nav-link1">
                         Удалить аватар
                     </button>
                 @endif
@@ -48,7 +39,7 @@
         </div>
 
         {{-- ОСНОВНЫЕ ПОЛЯ (Имя и Email) --}}
-        <div style="margin-bottom: 15px;">
+        <div class="cabinet-field">
             <label for="name">Имя</label>
             <input id="name" name="name" type="text"
                    value="{{ old('name', $user->name) }}" required
@@ -58,7 +49,7 @@
             @enderror
         </div>
 
-        <div style="margin-bottom: 15px;">
+        <div class="cabinet-field">
             <label for="email">Email</label>
             <input id="email" name="email" type="email"
                    value="{{ old('email', $user->email) }}" required
@@ -69,7 +60,7 @@
         </div>
 
         {{-- Кнопка сохранения для имени/email --}}
-        <button type="submit" class="btn-save">Сохранить</button>
+        <button type="submit" class="nav-link1">Сохранить</button>
     </form>
 </section>
 

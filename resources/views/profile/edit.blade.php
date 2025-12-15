@@ -1,8 +1,8 @@
 <x-app-layout>
-    <div class="profile-wrapper">
+    <div class="profile-container">
 
-        <h2 style="margin-bottom: 20px;">Личный кабинет</h2>
-        <a href="{{ route('user.profile', Auth::user()) }}" class="nav-link1" style="font-size: 1rem; padding: 8px 15px;">
+        <h1>Личный кабинет</h1>
+        <a href="{{ route('user.profile', Auth::user()) }}" class="nav-link1">
             Мой профиль
         </a>
 
