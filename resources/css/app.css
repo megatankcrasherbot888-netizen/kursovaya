@@ -586,6 +586,14 @@ input.input-error {
     line-height: 1.4;
 }
 
+
+.user-info a span{
+    display: block;
+    width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 @media (min-width: 1500px) {
     .filter-bar {
         flex-wrap: nowrap;
@@ -631,6 +639,11 @@ input.input-error {
 
     .filter-bar {
         margin-top: 0;
+    }
+    .user-info a span {
+        display: block;
+        width: auto;
+        overflow: visible;
     }
 }
 
@@ -792,12 +805,7 @@ input.input-error {
     flex-grow: 1;
 }
 
-.user-info a span{
-    display: block;
-    width: 12rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+
 
 @media (max-width: 1053px) {
     .top-users-card {
