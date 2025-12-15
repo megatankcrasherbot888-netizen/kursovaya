@@ -794,7 +794,7 @@ input.input-error {
 
 .user-info a span{
     display: block;
-    width: 10rem;
+    width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
 }
