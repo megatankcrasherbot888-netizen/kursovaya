@@ -130,7 +130,8 @@
                 @endforelse
             </div>
             <div class="pagination-wrapper">
-                {{ $surveys->links('vendor.pagination.custom') }}
+                {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
+
             </div>
 
         </main>
