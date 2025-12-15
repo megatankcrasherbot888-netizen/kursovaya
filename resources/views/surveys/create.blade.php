@@ -73,12 +73,10 @@
                     <input type="datetime-local" name="start_date" id="start_date"
                            class="@error('start_date') input-error @enderror"
                            value="{{ old('start_date', $isEdit && $survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '') }}"
-                           min="{{ $ekbMinDateFormatted }}">
+                           min="{{ $ekbMinDateFormatted }}"> {{-- <-- ИСПОЛЬЗУЕМ НАЧАЛО ДНЯ ЕКБ --}}
 
-                    {{-- ИСПРАВЛЕНИЕ: div существует всегда --}}
                     <div class="error-msg">@error('start_date') {{ $message }} @enderror</div>
                 </div>
-
                 <div class="setting-group">
                     <label>Дата окончания</label>
                     <input type="datetime-local" name="end_date" id="end_date_input"
@@ -142,12 +140,12 @@
         }
 
         startDateInput.addEventListener('change', function () {
-            // Проверка на прошлое время здесь уже не нужна, так как работает атрибут 'min'
 
-            // Обновляем минимальное значение для даты окончания
+            // Если дата начала была выбрана до текущего времени (00:00:00 ЕКБ),
+            // браузер автоматически применит атрибут min. Дополнительная логика
+            // нужна только для end_date.
             endDateInput.min = this.value;
 
-            // Если дата окончания уже установлена и она меньше новой даты начала, очищаем ее.
             if (endDateInput.value && endDateInput.value < this.value) {
                 endDateInput.value = '';
             }
@@ -434,7 +432,10 @@
                 if (startDateInput.value && startDateInput.value < nowValue) {
                     startDateInput.value = '';
                 }
-
+                if (startDateInput.value && startDateInput.value < ekbMinDate) {
+                    showError(startDateInput, 'Дата начала опроса не может быть в прошлом (до ' + ekbMinDate.split('T')[0] + ').');
+                    isValid = false;
+                }
                 if(!startDateInput.value.trim()) {
                     showError(startDateInput, 'Укажите дату начала.');
                     isValid = false;

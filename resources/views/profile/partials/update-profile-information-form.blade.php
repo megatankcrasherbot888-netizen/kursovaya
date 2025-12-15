@@ -25,16 +25,16 @@
                 </label>
                 <input id="avatar_upload_input" name="avatar" type="file" accept="image/*" style="display: none;">
 
-                @error('avatar')
-                <div class="error-message">{{ $message }}</div>
-                @enderror
-
                 @if($user->avatar_path)
                     <button type="submit" name="remove_avatar" value="1"
                             class="nav-link1">
                         Удалить аватар
                     </button>
                 @endif
+                @error('avatar')
+                <div class="error-message">{{ $message }}</div>
+                @enderror
+
             </div>
         </div>
 
