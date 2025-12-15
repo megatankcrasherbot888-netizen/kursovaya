@@ -50,6 +50,8 @@ class SurveyController extends Controller
             ->withCount('entries')
             ->where('is_blocked', false)
             ->when(!$isOwner, function($query) {
+                // Если пользователь не владелец, применяем те же ограничения, что и в общей ленте
+                $query->where('start_date', '<=', now()); // <-- ДОБАВЛЕНИЕ
                 $query->where(function($q) {
                     $q->whereNull('end_date')
                         ->orWhere('is_infinite', true)
@@ -107,6 +109,9 @@ class SurveyController extends Controller
             } else {
                 $query->where('access_type', 'public');
             }
+
+            // !!! НОВЫЙ ФИЛЬТР: ОПРОС ДОЛЖЕН БЫТЬ АКТИВЕН ПО ДАТЕ НАЧАЛА !!!
+            $query->where('start_date', '<=', now()); // <-- ДОБАВЛЕНИЕ
 
             // !!! ФИЛЬТР ПО ДАТЕ ПРИМЕНЯЕТСЯ ТОЛЬКО ЗДЕСЬ !!!
             $query->where(function($q) {
@@ -208,7 +213,12 @@ class SurveyController extends Controller
         $validatedData = $request->validate([
             'title' => 'required|string|max:255',
             'access_type' => 'required|in:public,registered,link',
-            'start_date' => 'required|date', // <--- ИСПРАВЛЕННО
+            'start_date' => [
+                'required',
+                'date',
+                // Позволяет 'start_date' быть сегодня или в будущем.
+                'after_or_equal:today', // <-- ДОБАВЛЕНИЕ ПРАВИЛА ВАЛИДАЦИИ
+            ], // <--- ИСПРАВЛЕННО
             //            // Дата окончания обязательна, если опрос не "бесконечный"
 
             'is_infinite' => 'boolean',
@@ -239,6 +249,7 @@ class SurveyController extends Controller
             'questions.*.options.*.max' => 'Вариант ответа не должен превышать 255 символов.',
             'end_date.required_if' => 'Дата окончания обязательна, если опрос не является бессрочным.',
             'end_date.after' => 'Дата окончания должна быть позже даты начала.',
+            'start_date.after_or_equal' => 'Дата начала опроса не может быть в прошлом.', // <-- ДОБАВЛЕНИЕ СООБЩЕНИЯ
         ]);
 
 
@@ -396,12 +407,19 @@ class SurveyController extends Controller
     {
         // Загружаем опрос вместе с вопросами и их вариантами ответов
         $survey = Survey::with(['questions.options'])->findOrFail($id);
+
+        // --- НОВАЯ ПРОВЕРКА 4.3: Запланированный опрос ---
+        if ($survey->start_date && $survey->start_date->isFuture()) {
+            // Разрешаем просмотр только создателю
+            if (!Auth::check() || Auth::id() !== $survey->user_id) {
+                abort(403, 'Этот опрос еще не начался. Дата начала: ' . $survey->start_date->format('d.m.Y'));
+            }
+        }
+        // -------------------------------------------------
+
+
         if (!$survey->is_infinite && $survey->end_date && $survey->end_date->isPast()) {
             abort(403, 'Этот опрос завершен, так как наступила дата его окончания.');
-        }
-
-        if (Auth::check() && $survey->user_id === Auth::id()) {
-            abort(403, 'Вы не можете проходить свой собственный опрос.');
         }
 
         $fromProfile = $request->query('from_profile');
@@ -905,7 +923,7 @@ class SurveyController extends Controller
 
         // Проверка безопасности: скачивать может автор опроса или админ
         // (или сам пользователь, если это его ответ, но в результатах смотрит автор)
-        if (Auth::id() !== $answer->question->survey->user_id && Auth::user()->role !== 'admin') {
+        if (Auth::id() !== $answer->question->survey->user_id && !(Auth::user() && Auth::user()->is_admin)) { // <-- ИСПРАВЛЕНИЕ
             abort(403);
         }
 

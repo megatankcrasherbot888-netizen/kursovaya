@@ -920,7 +920,7 @@ main, aside, .filter-bar, .surveys-list, .survey-card {
     display: grid;
     grid-template-areas: "tools canvas settings";
     grid-template-columns: 20rem 1fr 20rem;
-    height: calc(100vh - 9.6rem);
+    height: calc(100vh - 12.75rem);
     background: #E6E6E6;
     position: relative;
     z-index: 1;

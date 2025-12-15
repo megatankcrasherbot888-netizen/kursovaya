@@ -3,6 +3,13 @@
     @php
         $isEdit = isset($survey);
         $formAction = $isEdit ? route('surveys.update', $survey->id) : route('surveys.store');
+
+        // === ИСПРАВЛЕНИЕ: РАСЧЕТ МИНИМАЛЬНОЙ ДОСТУПНОЙ ДАТЫ (НАЧАЛО ТЕКУЩЕГО ДНЯ ПО ЕКБ) ===
+        $ekbTimezone = 'Asia/Yekaterinburg';
+        // 1. Получаем текущую дату в часовом поясе ЕКБ и сбрасываем время на 00:00:00
+        $ekbToday = \Carbon\Carbon::now($ekbTimezone)->startOfDay();
+        // 2. Форматируем для HTML input type="datetime-local"
+        $ekbMinDateFormatted = $ekbToday->format('Y-m-d\TH:i');
     @endphp
 
     <form id="survey-form" method="POST" action="{{ $formAction }}" enctype="multipart/form-data" novalidate>
@@ -65,7 +72,8 @@
                     <label>Дата начала</label>
                     <input type="datetime-local" name="start_date" id="start_date"
                            class="@error('start_date') input-error @enderror"
-                           value="{{ old('start_date', $isEdit && $survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '') }}">
+                           value="{{ old('start_date', $isEdit && $survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '') }}"
+                           min="{{ $ekbMinDateFormatted }}">
 
                     {{-- ИСПРАВЛЕНИЕ: div существует всегда --}}
                     <div class="error-msg">@error('start_date') {{ $message }} @enderror</div>
@@ -100,17 +108,17 @@
         // --- ЛОГИКА ДАТЫ ---
         const startDateInput = document.getElementById('start_date');
         const endDateInput = document.getElementById('end_date_input');
-
+        const ekbMinDate = "{{ $ekbMinDateFormatted }}";
         function getNowForInput() {
             const now = new Date();
             now.setSeconds(0, 0);
             return now.toISOString().slice(0, 16);
         }
 
-        const nowValue = getNowForInput();
+            const nowValue = getNowForInput();
 
-        // 1. Блокируем выбор прошлых дат в календаре
-        startDateInput.min = nowValue;
+            // 1. ИСПРАВЛЕНИЕ: Блокируем выбор прошлых дат в календаре (делает их серыми)
+            startDateInput.min = nowValue;
 
         // 2. Если уже стоит прошедшая дата (редактирование) — очищаем
         if (startDateInput.value && startDateInput.value < nowValue) {
@@ -134,16 +142,12 @@
         }
 
         startDateInput.addEventListener('change', function () {
-            const now = getNowForInput();
+            // Проверка на прошлое время здесь уже не нужна, так как работает атрибут 'min'
 
-            if (this.value < now) {
-                this.value = '';
-                showError(this, 'Дата начала не может быть в прошлом');
-                return;
-            }
-
+            // Обновляем минимальное значение для даты окончания
             endDateInput.min = this.value;
 
+            // Если дата окончания уже установлена и она меньше новой даты начала, очищаем ее.
             if (endDateInput.value && endDateInput.value < this.value) {
                 endDateInput.value = '';
             }

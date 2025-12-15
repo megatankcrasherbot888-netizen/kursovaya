@@ -64,7 +64,10 @@ class User extends Authenticatable
             if ($user->isDirty('is_banned') && $user->is_banned === true) {
                 // Проверяем, что забаненный пользователь авторизован в текущей сессии
                 if (Auth::check() && Auth::id() === $user->id) {
+                    // ИСПРАВЛЕНИЕ: Используем фасад Session для инвалидации
                     Auth::logout();
+                    request()->session()->invalidate(); // Инвалидация сессии
+                    request()->session()->regenerateToken(); // Сброс токена
                 }
             }
         });
