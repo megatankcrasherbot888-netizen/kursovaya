@@ -860,6 +860,22 @@ input.input-error {
     background: #f1f1f1;
 }
 
+.pagination-mobile {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .pagination-desktop {
+        display: none;
+    }
+
+    .pagination-mobile {
+        display: block;
+    }
+}
+
+
+
 
 
 
