@@ -117,12 +117,12 @@
 
                     {{-- Desktop --}}
                     <div class="pagination-desktop">
-                        {{ $surveys->onEachSide(2)->links('vendor.pagination.custom') }}
+                        {{ $createdSurveys->onEachSide(2)->links('vendor.pagination.custom') }}
                     </div>
 
                     {{-- Mobile --}}
                     <div class="pagination-mobile">
-                        {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
+                        {{ $createdSurveys->onEachSide(1)->links('vendor.pagination.custom') }}
                     </div>
 
                 </div>
