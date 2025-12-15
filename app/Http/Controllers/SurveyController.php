@@ -173,7 +173,7 @@ class SurveyController extends Controller
             ];
         });
 
-        $surveys = $query->paginate(2)->withQueryString();
+        $surveys = $query->paginate(6)->withQueryString();
 
         return view('surveys.index', compact('surveys', 'topUsers'));
     }

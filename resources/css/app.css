@@ -762,6 +762,11 @@ input.input-error {
     font-size: 1.2rem;
 }
 
+.user-row span{
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .user-row:last-child {
     border-bottom: none;
     margin-bottom: 0;
