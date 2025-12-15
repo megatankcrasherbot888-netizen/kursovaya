@@ -763,12 +763,6 @@ input.input-error {
     overflow: hidden;
 }
 
-.user-row span{
-    max-width: 5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-}
 
 .user-row:last-child {
     border-bottom: none;
@@ -790,6 +784,13 @@ input.input-error {
 
 .user-row .user-info {
     flex-grow: 1;
+}
+
+.user-info a span{
+    display: block;
+    width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 @media (max-width: 1053px) {
