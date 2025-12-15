@@ -130,9 +130,19 @@
                 @endforelse
             </div>
             <div class="pagination-wrapper">
-                {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
+
+                {{-- Desktop --}}
+                <div class="pagination-desktop">
+                    {{ $surveys->onEachSide(2)->links('vendor.pagination.custom') }}
+                </div>
+
+                {{-- Mobile --}}
+                <div class="pagination-mobile">
+                    {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
+                </div>
 
             </div>
+
 
         </main>
 
@@ -145,7 +155,7 @@
                         <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                         <div class="user-info">
                             <a href="{{ route('user.profile', $user['id']) }}">
-                        <span class="name" style="font-weight: {{ $user['is_admin'] ? 'bold' : 'normal' }}; color: {{ $user['is_admin'] ? '#966EBD' : 'black' }};">
+                        <span class="name" style="color: {{ $user['is_admin'] ? '#966EBD' : 'black' }};">
                             {{ $user['name'] }}
                         </span>
                             </a>
