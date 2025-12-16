@@ -38,7 +38,6 @@
             </div>
         </div>
 
-        {{-- ОСНОВНЫЕ ПОЛЯ (Имя и Email) --}}
         <div class="cabinet-field">
             <label for="name">Имя</label>
             <input id="name" name="name" type="text"
@@ -59,23 +58,12 @@
             @enderror
         </div>
 
-        {{-- Кнопка сохранения для имени/email --}}
         <button type="submit" class="nav-link1">Сохранить</button>
     </form>
 </section>
 
-{{-- НОВЫЙ БЛОК: JAVASCRIPT для автоматической отправки формы --}}
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const avatarInput = document.getElementById('avatar_upload_input');
-        const form = document.getElementById('profile-info-form');
 
-        // Автоматическая отправка формы при выборе файла
-        avatarInput.addEventListener('change', function() {
-            if (this.files.length > 0) {
-                // Если файл выбран, отправляем форму
-                form.submit();
-            }
-        });
-    });
-</script>
+<head>
+    ...
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>

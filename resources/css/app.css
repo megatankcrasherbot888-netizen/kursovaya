@@ -1,5 +1,4 @@
-/* public/css/style.css */
-/* Общие стили для сброса */
+
 body, ul, li, a, button {
     margin: 0;
     padding: 0;
@@ -8,7 +7,7 @@ body, ul, li, a, button {
     color: black;
 }
 
-/* Стили хедера */
+
 header {
     background-color: white;
     padding: 1rem 1rem;
@@ -22,7 +21,7 @@ nav {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    position: relative; /* Для позиционирования меню */
+    position: relative;
 }
 
 hr {
@@ -30,20 +29,20 @@ hr {
     margin: 0;
 }
 
-/* Логотип */
+
 nav svg, .footer-container svg{
     height: 3rem;
     width: auto;
 
 }
 
-/* Контейнер меню (Десктоп) */
+
 .nav-menu {
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    margin-left: 1rem; /* Отступ от логотипа */
+    margin-left: 1rem;
 }
 
 .nav-left, .nav-right {
@@ -57,7 +56,7 @@ nav svg, .footer-container svg{
     flex-wrap: wrap;
 }
 
-/* Твои стили кнопок (Оставляем как есть, но убрал margin у .nav-link2, чтобы управлять гибко) */
+
 .nav-link1 {
     padding: 0.4rem 1.5rem;
     border-radius: 13px;
@@ -95,7 +94,7 @@ nav svg, .footer-container svg{
 }
 
 
-/* --- БУРГЕР МЕНЮ (Скрыто на ПК) --- */
+
 .hamburger {
     display: none;
     cursor: pointer;
@@ -114,21 +113,21 @@ nav svg, .footer-container svg{
 }
 
 
-/* --- АДАПТИВНОСТЬ (< 1053px) --- */
+
 @media (max-width: 1053px) {
-    /* Показываем бургер */
+
     .hamburger {
         display: flex;
     }
 
-    /* Скрываем меню по умолчанию */
+
     .nav-menu {
-        display: none; /* Скрыто */
+        display: none;
         position: absolute;
-        top: 4rem; /* Высота хедера примерно */
+        top: 4rem;
         box-sizing: border-box;
         background-color: white;
-        flex-direction: column; /* Вертикальный стек */
+        flex-direction: column;
         align-items: center;
         padding: 1rem;
         z-index: 1000;
@@ -136,12 +135,10 @@ nav svg, .footer-container svg{
         margin: 0;
     }
 
-    /* Когда меню активно (нажат бургер) */
     .nav-menu.active {
         display: flex;
     }
 
-    /* Ссылки внутри мобильного меню */
     .nav-left, .nav-right {
         flex-direction: column;
         align-items: center;
@@ -323,15 +320,14 @@ main {
 }
 
 .error-message {
-    color: #dc3545; /* Красный цвет текста */
-    font-size: 0.875rem; /* Размер чуть меньше обычного */
-    margin-top: 5px; /* Отступ от поля ввода */
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 5px;
 }
 
-/* Стиль для самого инпута, если в нем ошибка (красная рамка) */
 input.input-error {
-    border-color: #dc3545 !important; /* Красная рамка */
-    background-color: #fff8f8; /* Слегка розоватый фон */
+    border-color: #dc3545 !important;
+    background-color: #fff8f8;
 }
 
 @media (max-width: 456px) {
@@ -368,12 +364,12 @@ input.input-error {
 }
 
 
-/* --- Личный кабинет --- */
+
 
 .profile-wrapper {
-    max-width: 54rem; /* Максимальная ширина */
+    max-width: 54rem;
     padding: 1rem;
-    margin: auto; /* Центрируем */
+    margin: auto;
     font-size: 1.2rem;
 }
 
@@ -393,7 +389,7 @@ input.input-error {
     margin-bottom: 20px;
 }
 
-/* Кнопка сохранения (можно переиспользовать btn-primary, но добавим специфики) */
+
 .btn-save {
     background-color: #333;
     color: #fff;
@@ -408,7 +404,7 @@ input.input-error {
     background-color: #555;
 }
 
-/* Сообщение об успехе (зеленое) */
+
 .status-message {
     color: #155724;
     background-color: #d4edda;
@@ -418,9 +414,9 @@ input.input-error {
     border-radius: 4px;
 }
 
-/* --- Красная кнопка (Danger) --- */
+
 .btn-danger {
-    background-color: #dc3545; /* Красный цвет */
+    background-color: #dc3545;
     color: #fff;
     padding: 10px 20px;
     border: none;
@@ -430,30 +426,31 @@ input.input-error {
 }
 
 .btn-danger:hover {
-    background-color: #c82333; /* Темнее при наведении */
+    background-color: #c82333;
 }
 
-/* Опционально: можно сделать рамку карточки красноватой */
+
 .profile-card.danger-zone {
     border-color: #f5c6cb;
 }
 
 
-/* --- Сетка главной страницы --- */
+
 .page-grid {
     display: grid;
-    grid-template-columns: 20rem 1fr 20rem; /* Лево - Центр - Право */
+    grid-template-columns: 20rem 1fr 20rem;
     gap: 20px;
     width: 100%;
     margin: auto;
-    align-items: start; /* Чтобы колонки не растягивались по высоте */
+    align-items: start;
     height: 100%;
 }
 
-/* Адаптив для мобильных (в одну колонку) */
 
 
-/* Левое меню */
+
+
+
 .sidebar-menu {
     background: white;
     overflow: hidden;
@@ -472,10 +469,10 @@ input.input-error {
 }
 
 .sidebar-link.active {
-    background: #FFC26D; /* Активный пункт синий */
+    background: #FFC26D;
 }
 
-/* Панель фильтров */
+
 .filter-bar {
     display: flex;
     flex-wrap: wrap;
@@ -512,7 +509,7 @@ input.input-error {
 }
 
 .search-input {
-    flex-grow: 1; /* Поиск занимает все свободное место */
+    flex-grow: 1;
     min-width: 0;
     transition: 0.2s;
 }
@@ -522,7 +519,7 @@ input.input-error {
     font-size: 1.4rem;
 }
 
-/* Карточка опроса */
+
 .survey-card {
     background: white;
     border-radius: 15px;
@@ -745,7 +742,6 @@ input.input-error {
 }
 
 
-/* --- Топ пользователей --- */
 .top-users-card {
     background: white;
     border-radius: 0 0 0 15px;
@@ -806,7 +802,7 @@ input.input-error {
     }
 }
 
-/* --- Бейджи статусов --- */
+
 .badge {
     display: inline-block;
     padding: 3px 8px;
@@ -820,7 +816,6 @@ input.input-error {
 
 
 
-/* --- Пагинация --- */
 .pagination-wrapper {
     display: flex;
     justify-content: center;
@@ -914,8 +909,6 @@ main, aside, .filter-bar, .surveys-list, .survey-card {
 
 
 
-
-/* СОЗДАНИЕ ОПРОСОВ */
 .builder-container {
     display: grid;
     grid-template-areas: "tools canvas settings";
@@ -1227,26 +1220,18 @@ input[type="radio"]:checked::after {
 
 @media (max-width: 1054px) {
     .builder-container {
-        /* Меняем схему: теперь 2 колонки */
         grid-template-columns: 16rem 1fr;
-
-        /* КЛЮЧЕВОЙ МОМЕНТ: Переставляем блоки местами */
-        /* Слева: Сверху Tools, Снизу Settings */
-        /* Справа: Canvas занимает всю высоту рядом с ними */
         grid-template-areas:
             "tools    canvas"
             "settings canvas";
-
-        /* Разрешаем сетке подстраивать высоту строк */
         grid-template-rows: auto 1fr;
     }
 
-    /* Дополнительные правки для красоты */
     .sidebar-left {
-        margin-bottom: 0; /* Убираем отступ, так как внизу settings */
+        margin-bottom: 0;
         border-bottom-left-radius: 0;
         border-bottom-right-radius: 0;
-        border-bottom: none; /* Убираем границу между панелями, чтобы казались целым */
+        border-bottom: none;
     }
 
     .sidebar-right {
@@ -1314,7 +1299,7 @@ input[type="radio"]:checked::after {
 
 .stats-container {
     display: grid;
-    grid-template-columns: repeat(3, 1fr); /* 3 колонки */
+    grid-template-columns: repeat(3, 1fr);
     gap: 1rem;
 }
 
@@ -1397,7 +1382,7 @@ input[type="radio"]:checked::after {
 
 
 
-/*СТРАНИЦА ПРОХОЖДЕНИЯ*/
+
 .question-container {
     max-width: 54rem;
     margin: auto;
@@ -1412,7 +1397,7 @@ input[type="radio"]:checked::after {
     padding: 1rem;
     margin-bottom: 1.2rem;
     font-size: 1.2rem;
-    /*border: 0.2rem solid #966EBD;*/
+
 }
 
 .question-container .nav-link2 {
@@ -1483,20 +1468,19 @@ input[type="radio"]:checked::after {
     border: 0.15rem solid black;
     border-radius: 10px;
     box-sizing: border-box;
-    font-family: Arial, sans-serif; /* наследовать шрифт сайта */
-    letter-spacing: normal; /* нормальное расстояние между буквами */
-    word-spacing: normal; /* нормальное расстояние между словами */
+    font-family: Arial, sans-serif;
+    letter-spacing: normal;
+    word-spacing: normal;
     line-height: 1.4;
-    resize: vertical; /* можно менять только высоту */
+    resize: vertical;
     transition: 0.2s;
 }
 
 .form-control:focus {
-    border-color: #966EBD; /* фиолетовый */
-    outline: none; /* убрать стандартную синюю обводку браузера */
+    border-color: #966EBD;
+    outline: none;
 }
 
-/* Контейнер для изображения вопроса */
 .question-image-wrapper {
     width: 100%;
     margin-bottom: 1rem;
@@ -1511,11 +1495,9 @@ input[type="radio"]:checked::after {
 }
 
 .question-number-prefix {
-    /* Выберите нужный вам цвет, например, фиолетовый */
     color: #966EBD;
-    /* Можете также сделать его жирнее, если нужно */
     font-weight: bold;
-    /* Важно: не добавляйте здесь отступов, чтобы не ломать выравнивание */
+
 }
 
 
@@ -1770,7 +1752,7 @@ input[type="radio"]:checked::after {
     flex-grow: 1;
 }
 
-/* Дата ответа (мелким серым) */
+
 .answer-date {
     font-size: 0.9rem;
     color: #8c8c8c;

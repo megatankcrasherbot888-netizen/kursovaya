@@ -18,15 +18,13 @@ class Survey extends Model
         return $this->belongsTo(User::class);
     }
 
-    // --- ДОБАВЬ ЭТОТ МЕТОД ---
-    // Все прохождения этого опроса
     public function entries()
     {
         return $this->hasMany(SurveyEntry::class);
     }
     protected $casts = [
-        'start_date' => 'datetime', // Автоматическое приведение к Carbon
-        'end_date' => 'datetime',   // Автоматическое приведение к Carbon
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
         'is_infinite' => 'boolean',
         'is_blocked' => 'boolean',
     ];

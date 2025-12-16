@@ -4,7 +4,6 @@
     <title>Сводный Отчет по Опросу: {{ $survey->title }}</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
-        /* DejaVu Sans необходим для правильного отображения кириллицы в PDF */
         @font-face {
             font-family: 'DejaVu Sans';
             src: url('{{ storage_path('fonts/DejaVuSans.ttf') }}') format('truetype');
@@ -29,7 +28,6 @@
 <hr>
 
 @php
-    // SummaryData - это коллекция массивов, сгенерированная SurveySummarySheet
     $currentQuestionTitle = null;
 @endphp
 
@@ -40,7 +38,6 @@
 <div class="question-block">
     <div class="question-title">
         {{ $row['Вопрос'] }}
-        {{-- Вывод общего количества ответов (FIX ПУНКТ 1) --}}
         @php
             $totalAnswers = $row['Общий_Ответов'];
         @endphp
@@ -52,7 +49,6 @@
     </div>
     @php
         $currentQuestionTitle = $row['Вопрос'];
-        // Мы сохранили $totalAnswers выше и здесь больше не нужно его читать из $row
     @endphp
     @elseif($currentQuestionTitle !== null)
         <div class="summary-row">

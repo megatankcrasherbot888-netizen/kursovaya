@@ -32,7 +32,6 @@
             <p>И это число растет с каждым днем!</p>
         </div>
 
-        {{-- 2. Топ пользователей --}}
         <section class="top-users-section">
             <div class="top-users-card">
                 <h4>Топ пользователей:</h4>

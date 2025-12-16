@@ -2,7 +2,6 @@
     <nav class="pagination">
         <ul class="pagination-list">
 
-            {{-- Previous --}}
             @if ($paginator->onFirstPage())
                 <li class="disabled">«</li>
             @else
@@ -11,7 +10,6 @@
                 </li>
             @endif
 
-            {{-- Pages --}}
             @foreach ($elements as $element)
                 @if (is_string($element))
                     <li class="dots">{{ $element }}</li>
@@ -30,7 +28,6 @@
                 @endif
             @endforeach
 
-            {{-- Next --}}
             @if ($paginator->hasMorePages())
                 <li>
                     <a href="{{ $paginator->nextPageUrl() }}">»</a>

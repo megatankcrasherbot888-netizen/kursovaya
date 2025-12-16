@@ -47,7 +47,6 @@
 
         <div class="surveys-list">
 
-            {{-- Используем $createdSurveys, которые мы получили в контроллере --}}
             @forelse($createdSurveys as $survey)
                 <div class="survey-card">
 
@@ -59,7 +58,6 @@
                                 </a>
                             </h3>
 
-                            {{-- Бейджи доступа (отображаются, если это профиль владельца) --}}
                             @if($isOwner)
                                 <div>
                                     @if($survey->access_type == 'public')
@@ -115,12 +113,10 @@
             @if(isset($createdSurveys))
                 <div class="pagination-wrapper">
 
-                    {{-- Desktop --}}
+
                     <div class="pagination-desktop">
                         {{ $createdSurveys->onEachSide(2)->links('vendor.pagination.custom') }}
                     </div>
-
-                    {{-- Mobile --}}
                     <div class="pagination-mobile">
                         {{ $createdSurveys->onEachSide(1)->links('vendor.pagination.custom') }}
                     </div>

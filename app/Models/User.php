@@ -2,11 +2,10 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Auth; // <-- ДОБАВИТЬ ЭТОТ ИМПОРТ
+use Illuminate\Support\Facades\Auth;
 
 class User extends Authenticatable
 {
@@ -51,23 +50,20 @@ class User extends Authenticatable
 
     public function surveys()
     {
-        return $this->hasMany(Survey::class, 'user_id'); // user_id — поле в таблице surveys
+        return $this->hasMany(Survey::class, 'user_id');
     }
 
     protected static function boot()
     {
         parent::boot();
 
-        // 2. Сделай так, чтобы при бане пользователя выбрасывало из аккаунта
+
         static::updated(function (User $user) {
-            // Проверяем, было ли изменено поле is_banned
             if ($user->isDirty('is_banned') && $user->is_banned === true) {
-                // Проверяем, что забаненный пользователь авторизован в текущей сессии
                 if (Auth::check() && Auth::id() === $user->id) {
-                    // ИСПРАВЛЕНИЕ: Используем фасад Session для инвалидации
                     Auth::logout();
-                    request()->session()->invalidate(); // Инвалидация сессии
-                    request()->session()->regenerateToken(); // Сброс токена
+                    request()->session()->invalidate();
+                    request()->session()->regenerateToken();
                 }
             }
         });
