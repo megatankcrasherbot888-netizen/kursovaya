@@ -1852,6 +1852,16 @@ input[type="radio"]:checked::after {
     grid-column: span 3;
 }
 
+.stat-card-pub {
+    background: white;
+    padding: 1rem;
+    border-radius: 13px;
+    text-align: center;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 1rem 0;
+}
+
 .export-card{
     background: white;
     padding: 1rem;

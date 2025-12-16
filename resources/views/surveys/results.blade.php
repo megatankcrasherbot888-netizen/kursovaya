@@ -59,7 +59,7 @@
 
             </div>
         @else
-            <div class="stat-card">
+            <div class="stat-card-pub">
                 Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
             </div>
         @endif
