@@ -503,6 +503,7 @@ input.input-error {
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
     text-decoration: none;
+    background-color: white;
 }
 
 .filter-bar select:focus {
