@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="form-container">
+    <div class="form-container" data-aos="zoom-in" data-aos-duration="500">
 
         <x-auth-session-status class="mb-4" :status="session('status')" />
 

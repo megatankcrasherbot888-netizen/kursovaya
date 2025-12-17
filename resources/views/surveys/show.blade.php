@@ -4,7 +4,7 @@
             $backUrl = request('from_profile') ? route('user.profile', $survey->user) : route('surveys.index');
         @endphp
         <a href="{{ $backUrl }}" class="nav-link2">Назад</a>
-        <div class="question-card">
+        <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
             <h1>{{ $survey->title }}</h1>
             <p>
                 Вопросов: {{ $survey->questions->count() }}
@@ -24,7 +24,7 @@
             <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
 
             @foreach($survey->questions as $question)
-                <div class="question-card">
+                <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
                     <div class="question-header">
                         <h3 class="question-title">
                 <span class="question-number-prefix">
@@ -44,7 +44,6 @@
                         @endif
                     </div>
 
-                    {{-- Single Choice --}}
                     @if($question->type === 'single_choice')
                         @foreach($question->options as $option)
                             <div class="option-item">
@@ -59,7 +58,6 @@
                             </div>
                         @endforeach
 
-                        {{-- Multiple Choice --}}
                     @elseif($question->type === 'multiple_choice')
                         @foreach($question->options as $option)
                             <div class="option-item">
@@ -73,7 +71,6 @@
                             </div>
                         @endforeach
 
-                        {{-- Dropdown --}}
                     @elseif($question->type === 'dropdown')
                         <select name="answers[{{ $question->id }}]"
                                 class="form-control" {{ $question->is_required ? 'required' : '' }}>
@@ -86,7 +83,6 @@
                             @endforeach
                         </select>
 
-                        {{-- Textarea --}}
                     @elseif($question->type === 'text_input')
                         <textarea name="answers[{{ $question->id }}]"
                                   class="form-control"
@@ -95,8 +91,6 @@
                       {{ $question->is_required ? 'required' : '' }}>{{ old("answers.{$question->id}") }}</textarea>
 
 
-                        {{-- File --}}
-                        {{-- File --}}
                     @elseif($question->type === 'file_upload')
                         <input type="file"
                                name="answers[{{ $question->id }}]"
@@ -104,14 +98,13 @@
                             {{ $question->is_required ? 'required' : '' }}>
                     @endif
 
-                    {{-- Ошибка для поля (УДАЛЕН ДУБЛИКАТ, ОСТАВЛЕН ТОЛЬКО @error) --}}
                     @error('answers.' . $question->id)
                     <p style="color: red; margin-top: 10px;">{{ $message }}</p>
                     @enderror
                 </div>
             @endforeach
 
-            <button type="submit" class="nav-link1">
+            <button type="submit" class="nav-link1" data-aos="zoom-in" data-aos-duration="500">
                 Отправить ответы
             </button>
         </form>

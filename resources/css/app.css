@@ -502,6 +502,7 @@ input.input-error {
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='17' viewBox='0 0 40 26'><rect width='28.0901' height='9.06227' transform='matrix(0.711933 0.702248 -0.711933 0.702248 6.4519 0)' fill='%23966EBD'/><rect width='27.1868' height='9.06227' transform='matrix(0.711933 -0.702248 0.711933 0.702248 14.1931 19.0919)' fill='%23966EBD'/></svg>");
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
+    text-decoration: none;
 }
 
 .filter-bar select:focus {

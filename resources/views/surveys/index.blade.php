@@ -50,7 +50,7 @@
 
             <div class="surveys-list">
                 @forelse($surveys as $survey)
-                    <div class="survey-card">
+                    <div class="survey-card" data-aos="zoom-in" data-aos-duration="500">
 
                         <div class="survey-header">
                             <div>
@@ -131,12 +131,10 @@
             </div>
             <div class="pagination-wrapper">
 
-                {{-- Desktop --}}
                 <div class="pagination-desktop">
                     {{ $surveys->onEachSide(2)->links('vendor.pagination.custom') }}
                 </div>
 
-                {{-- Mobile --}}
                 <div class="pagination-mobile">
                     {{ $surveys->onEachSide(1)->links('vendor.pagination.custom') }}
                 </div>
@@ -151,7 +149,7 @@
                 <h4>Топ пользователей:</h4>
                 <p class="subtitle">по пройденным опросам за месяц</p>
                 @foreach($topUsers as $user)
-                    <div class="user-row">
+                    <div class="user-row" data-aos="zoom-in" data-aos-duration="500">
                         <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                         <div class="user-info">
                             <a href="{{ route('user.profile', $user['id']) }}">

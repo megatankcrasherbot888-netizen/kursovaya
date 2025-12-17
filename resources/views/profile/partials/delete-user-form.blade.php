@@ -1,4 +1,4 @@
-<section class="question-card">
+<section class="question-card" data-aos="zoom-in" data-aos-duration="500">
 
         <h3>Удаление аккаунта</h3>
         <p>После удаления вашей учетной записи все ее ресурсы и данные будут безвозвратно удалены. Пожалуйста, будьте осторожны.</p>

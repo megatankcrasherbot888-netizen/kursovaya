@@ -1,6 +1,15 @@
 <x-app-layout>
     <div class="question-container">
-        <div class="question-card">
+        @php
+            $backUrl = route('surveys.index');
+
+            if(request('from_profile') == 1) {
+                $backUrl = route('user.profile', $entry->survey->user);
+            }
+        @endphp
+
+        <a href="{{ $backUrl }}" class="nav-link2" data-aos="zoom-in" data-aos-duration="500">Назад</a>
+        <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
             <h1 class="answer-text">Ваши ответы</h1>
             <p class="answer-text">Опрос: {{ $entry->survey->title }}</p>
             <p class="answer-text">
@@ -17,9 +26,9 @@
             @endif
         </div>
 
-        <div class="question-card">
+        <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
             @foreach($entry->answers->groupBy('question_id') as $questionId => $answers)
-                <div class="answer-card">
+                <div class="answer-card" data-aos="zoom-in" data-aos-duration="500">
                     <h4 class="answer-text">Вопрос {{ $loop->iteration }}: {{ $answers->first()->question->title }}</h4>
                     <div>
 
@@ -49,17 +58,7 @@
 
         </div>
 
-
-        @php
-            $backUrl = route('surveys.index');
-
-            if(request('from_profile') == 1) {
-                $backUrl = route('user.profile', $entry->survey->user);
-            }
-        @endphp
-
-        <a href="{{ $backUrl }}" class="nav-link2">Назад</a>
-        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1">
+        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1" data-aos="zoom-in" data-aos-duration="500">
             Посмотреть общую статистику
         </a>
 

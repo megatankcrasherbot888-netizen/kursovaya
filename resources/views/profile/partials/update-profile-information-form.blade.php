@@ -1,4 +1,4 @@
-<section class="question-card">
+<section class="question-card" data-aos="zoom-in" data-aos-duration="500">
 
         <h3>Данные аккаунта</h3>
         <p>Обновите информацию своей учетной записи и адрес электронной почты.</p>
@@ -64,6 +64,5 @@
 
 
 <head>
-    ...
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
