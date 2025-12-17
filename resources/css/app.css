@@ -1487,6 +1487,7 @@ input[type="radio"]:checked::after {
     width: 100%;
     margin-bottom: 1rem;
     text-align: center;
+    max-height: 40rem;
 }
 
 .question-image {
@@ -1494,6 +1495,7 @@ input[type="radio"]:checked::after {
     height: auto;
     object-fit: contain;
     border-radius: 13px;
+    width: 100%;
 }
 
 .question-number-prefix {
