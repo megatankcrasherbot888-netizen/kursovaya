@@ -1492,10 +1492,11 @@ input[type="radio"]:checked::after {
 
 .question-image {
     max-width: 100%;
-    height: auto;
+    height: 100%;
     object-fit: contain;
     border-radius: 13px;
-    width: 100%;
+
+    box-sizing: border-box;
 }
 
 .question-number-prefix {
