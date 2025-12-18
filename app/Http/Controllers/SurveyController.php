@@ -159,7 +159,14 @@ class SurveyController extends Controller
 
         $surveys = $query->paginate(6)->withQueryString();
 
-        return view('surveys.index', compact('surveys', 'topUsers'));
+        $completedSurveyIds = [];
+        if (Auth::check()) {
+            $completedSurveyIds = \App\Models\SurveyEntry::where('user_id', Auth::id())
+                ->pluck('survey_id')
+                ->toArray();
+        }
+
+        return view('surveys.index', compact('surveys', 'topUsers', 'completedSurveyIds'));
     }
 
 
@@ -395,6 +402,10 @@ class SurveyController extends Controller
 
 
         session(['survey_start_' . $id => now()]);
+
+        if (Auth::id() === $survey->user_id) {
+            abort(403, 'Вы не можете проходить собственный опрос.');
+        }
 
         return view('surveys.show', compact('survey'));
     }

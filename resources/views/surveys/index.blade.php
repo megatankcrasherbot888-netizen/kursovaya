@@ -50,7 +50,11 @@
 
             <div class="surveys-list">
                 @forelse($surveys as $survey)
-                    <div class="survey-card" data-aos="zoom-in" data-aos-duration="500">
+                    @php
+                        $isCompleted = in_array($survey->id, $completedSurveyIds ?? []);
+                    @endphp
+
+                    <div class="survey-card" data-aos="zoom-in">
 
                         <div class="survey-header">
                             <div>
@@ -98,9 +102,15 @@
                                     </form>
 
                                 @else
-                                    <a href="{{ route('surveys.show', $survey->id) }}" class="nav-link1">
-                                        Пройти
-                                    </a>
+                                    @if($isCompleted)
+                                        <a href="{{ route('surveys.show', $survey->id) }}" style="{{ $isCompleted ? 'background-color: white; color: black;' : '' }}" class="nav-link1">
+                                            Пройдено
+                                        </a>
+                                    @else
+                                        <a href="{{ route('surveys.show', $survey->id) }}" class="nav-link1">
+                                            Пройти
+                                        </a>
+                                    @endif
 
                                     <a href="{{ route('surveys.results', $survey->id)}}" class="nav-link2">
                                         Результаты
@@ -149,7 +159,7 @@
                 <h4>Топ пользователей:</h4>
                 <p class="subtitle">по пройденным опросам за месяц</p>
                 @foreach($topUsers as $user)
-                    <div class="user-row" data-aos="zoom-in" data-aos-duration="500">
+                    <div class="user-row" data-aos="zoom-in">
                         <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                         <div class="user-info">
                             <a href="{{ route('user.profile', $user['id']) }}">

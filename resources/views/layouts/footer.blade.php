@@ -47,8 +47,8 @@
                     <a>survey@mail.ru</a>
                 </div>
                 <div class="footer-element">
-                    <a>Группа в ВК</a>
-                    <a>Telegram канал</a>
+                    <a href="https://vk.com/radiotech_professionalitet">Группа в ВК</a>
+                    <a href="https://t.me/chrt_public">Telegram канал</a>
                 </div>
             </div>
         </div>

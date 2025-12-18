@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="question-container">
-        <div class="main-container" data-aos="zoom-in" data-aos-duration="500">
+        <div class="main-container" data-aos="zoom-in">
             <h1>Система для эффективного сбора мнений и наглядной визуализации результатов.</h1>
             <svg width="180" height="180" viewBox="0 0 65 61" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <g clip-path="url(#clip0_280_94)">
@@ -20,26 +20,26 @@
         </div>
 
         <div class="main-container">
-            <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
+            <div class="question-card" data-aos="zoom-in">
                 <p>Проходи опросы других пользователей</p>
                 <a href="{{ route('surveys.index') }}" class="nav-link1">Пройти опрос</a>
             </div>
-            <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
+            <div class="question-card" data-aos="zoom-in">
                 <p>Создавай свои опросы для других</p>
                 <a href="{{ route('surveys.create') }}" class="nav-link2">Создать опрос</a>
             </div>
         </div>
-        <div class="main-container" data-aos="zoom-in" data-aos-duration="500">
+        <div class="main-container" data-aos="zoom-in">
             <h1>Количество опросов на сайте: {{ $totalSurveysCount }}</h1>
             <p>И это число растет с каждым днем!</p>
         </div>
 
-        <div class="top-users-card" data-aos="zoom-in" data-aos-duration="500">
+        <div class="top-users-card" data-aos="zoom-in">
             <h4>Топ пользователей:</h4>
             <p class="subtitle">по пройденным опросам за месяц</p>
 
             @foreach($topUsers as $user)
-                <div class="user-row">
+                <div class="user-row" data-aos="zoom-in">
                     <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                     <div class="user-info">
                         <a href="{{ route('user.profile', $user['id']) }}">

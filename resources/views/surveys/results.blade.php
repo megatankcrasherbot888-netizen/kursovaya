@@ -67,7 +67,7 @@
 
         <div class="results-grid">
             @foreach($survey->questions as $question)
-                <div class="chart-card" data-aos="zoom-in" data-aos-duration="500">
+                <div class="chart-card" data-aos="zoom-in">
 
                     <div class="chart-header">
                         <h4>{{ $loop->iteration }}. {{ $question->title }}</h4>
@@ -126,7 +126,7 @@
             @endforeach
         </div>
         @if($isCreator || auth()->user()->is_admin)
-            <div class="export-card" data-aos="zoom-in" data-aos-duration="500">
+            <div class="export-card" data-aos="zoom-in">
                 Экспорт результутов:
                 <div>
                     <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'xlsx']) }}" class="nav-link1">
