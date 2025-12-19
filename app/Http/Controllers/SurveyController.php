@@ -533,32 +533,22 @@ class SurveyController extends Controller
 
 
         if (Auth::check()) {
-            $response = redirect()->route('surveys.entry', $entry->id);
+            return redirect()->route('surveys.entry', $entry->id)
+                ->with('success', 'Ответы сохранены!');
         } else {
-
-            $response = redirect()->route('surveys.index')->with('success', 'Опрос успешно пройден!');
-
+            $response = redirect()->route('surveys.index')
+                ->with('success', 'Опрос успешно пройден!');
 
             $cookieName = $this->getSurveyCookieKey($survey);
+            $response->withCookie(cookie($cookieName, '1', 525600));
 
-
-            $response->withCookie(cookie(
-                $cookieName,
-                true,
-                525600
-            ));
-        }
-        $response = redirect()->route('surveys.index')->with('success', 'Ответы сохранены!');
-
-        if (!Auth::check()) {
             $completed = json_decode($request->cookie('completed_surveys', '[]'), true);
             if (!in_array($id, $completed)) {
                 $completed[] = (int)$id;
                 $response->withCookie(cookie()->make('completed_surveys', json_encode($completed), 525600));
             }
+            return $response;
         }
-
-        return $response;
     }
 
     public function mainPage(Request $request)
