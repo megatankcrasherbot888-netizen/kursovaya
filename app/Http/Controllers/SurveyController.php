@@ -403,7 +403,10 @@ class SurveyController extends Controller
             $guestKey = $this->getSurveyCookieKey($survey);
             $cookieValue = request()->cookie($guestKey);
 
-            if ($cookieValue && $cookieValue !== '0' && $cookieValue !== '') {
+            $completedArr = json_decode(request()->cookie('completed_surveys', '[]'), true);
+            $isInArray = in_array($id, $completedArr);
+
+            if (($cookieValue && $cookieValue !== '0') || $isInArray) {
                 abort(403, 'Вы уже проходили этот опрос');
             }
         }
