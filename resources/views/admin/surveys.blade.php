@@ -3,7 +3,7 @@
         <h1>Панель администратора</h1>
 
         @if (session('success'))
-            <div style="background: #dcbaff; color: #63407e; padding: 1rem; margin-bottom: 1rem; border-radius: 13px;">
+            <div style="background: #e5c9ff; color: #8855b0; padding: 1rem; margin-bottom: 1rem; border-radius: 13px;">
                 {{ session('success') }}
             </div>
         @endif
