@@ -19,12 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const avatarInput = document.getElementById('avatar_upload_input');
     const profileForm = document.getElementById('profile-info-form');
 
     if (avatarInput && profileForm) {
-        avatarInput.addEventListener('change', function() {
+        avatarInput.addEventListener('change', function () {
             if (this.files.length > 0) {
                 profileForm.submit();
             }
@@ -39,9 +39,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!surveyBuilder) return;
 
     const config = window.surveyConfig || {
-        errors: [],
-        ekbMinDate: '',
-        savedQuestions: []
+        errors: [], ekbMinDate: '', savedQuestions: []
     };
 
     const serverErrors = config.errors;
@@ -62,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const nowValue = getNowForInput();
 
-    if(startDateInput) {
+    if (startDateInput) {
         startDateInput.min = nowValue;
 
         if (startDateInput.value && startDateInput.value < nowValue) {
@@ -77,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    window.toggleEndDate = function() {
+    window.toggleEndDate = function () {
         if (!endDateInput || !foreverCheckbox) return;
 
         if (foreverCheckbox.checked) {
@@ -85,10 +83,10 @@ document.addEventListener('DOMContentLoaded', function () {
             endDateInput.value = '';
             endDateInput.classList.remove('input-error');
             const errDiv = endDateInput.closest('.setting-group').querySelector('.error-msg');
-            if(errDiv) errDiv.innerText = '';
+            if (errDiv) errDiv.innerText = '';
         } else {
             endDateInput.disabled = false;
-            if(startDateInput && startDateInput.value) {
+            if (startDateInput && startDateInput.value) {
                 endDateInput.min = startDateInput.value;
             }
         }
@@ -97,27 +95,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (foreverCheckbox) toggleEndDate();
 
-    if(startDateInput && startDateInput.value && endDateInput) {
+    if (startDateInput && startDateInput.value && endDateInput) {
         endDateInput.min = startDateInput.value;
     }
 
-    window.checkEmptyState = function() {
+    window.checkEmptyState = function () {
         const blocksCount = surveyBuilder.querySelectorAll('.question-block').length;
         if (emptyState) {
             emptyState.style.display = blocksCount === 0 ? 'block' : 'none';
         }
     };
 
-    window.updateQuestionNumbers = function() {
+    window.updateQuestionNumbers = function () {
         const blocks = surveyBuilder.querySelectorAll('.question-block');
         blocks.forEach((block, index) => {
             const numSpan = block.querySelector('.question-number');
-            if(numSpan) numSpan.textContent = 'Вопрос ' + (index + 1);
+            if (numSpan) numSpan.textContent = 'Вопрос ' + (index + 1);
         });
         window.checkEmptyState();
     };
 
-    window.addOption = function(btn) {
+    window.addOption = function (btn) {
         const container = btn.previousElementSibling;
         const questionBlock = btn.closest('.question-block');
         const titleInput = questionBlock.querySelector('input[name*="[title]"]');
@@ -149,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
         'file_upload': 'Загрузка файла'
     };
 
-    window.createQuestionBlock = function(type, data = null) {
+    window.createQuestionBlock = function (type, data = null) {
         const uniqueId = data && data.id ? data.id : Date.now() + Math.floor(Math.random() * 1000);
         const div = document.createElement('div');
         div.className = 'question-block';
@@ -170,19 +168,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
         const getError = (fieldName) => {
-            const errorKey = Object.keys(serverErrors).find(key =>
-                key.includes(`questions.${uniqueId}.${fieldName}`) ||
-                (key.startsWith('questions.') && key.endsWith(`.${fieldName}`))
-            );
+            const errorKey = Object.keys(serverErrors).find(key => key.includes(`questions.${uniqueId}.${fieldName}`) || (key.startsWith('questions.') && key.endsWith(`.${fieldName}`)));
             return errorKey ? serverErrors[errorKey][0] : '';
         };
 
         const questionTitleError = getError('title');
         const imageError = getError('image');
 
-        const hiddenIdField = (data && data.id)
-            ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">`
-            : '';
+        const hiddenIdField = (data && data.id) ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">` : '';
 
         let html = `
             <div class="question-handle">:::</div>
@@ -228,8 +221,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             html += `</div>
              <button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
-        }
-        else if (type === 'file_upload') {
+        } else if (type === 'file_upload') {
             html += `<div style="margin: 15px 0; background: #f9f9f9; padding: 10px; border: 1px dashed #ccc; color: #888;">Разрешены только стандартные форматы.</div>`;
         }
 
@@ -248,34 +240,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (toolsList) {
         new Sortable(toolsList, {
-            group: {name: 'shared', pull: 'clone', put: false},
-            sort: false,
-            animation: 150,
-            onStart: function (evt) {
+            group: {name: 'shared', pull: 'clone', put: false}, sort: false, animation: 150, onStart: function (evt) {
                 if (emptyState) emptyState.style.display = 'none';
+            }, onEnd: function (evt) {
+                window.checkEmptyState();
             },
-            onEnd: function (evt) { window.checkEmptyState(); },
         });
     }
 
     if (surveyBuilder) {
         new Sortable(surveyBuilder, {
-            group: 'shared',
-            handle: '.question-handle',
-            animation: 150,
-            onAdd: function (evt) {
+            group: 'shared', handle: '.question-handle', animation: 150, onAdd: function (evt) {
                 const item = evt.item;
                 const type = item.getAttribute('data-type');
                 item.replaceWith(window.createQuestionBlock(type));
                 window.updateQuestionNumbers();
                 window.checkEmptyState();
-            },
-            onUpdate: function () { window.updateQuestionNumbers(); },
-            onRemove: function () { window.checkEmptyState(); }
+            }, onUpdate: function () {
+                window.updateQuestionNumbers();
+            }, onRemove: function () {
+                window.checkEmptyState();
+            }
         });
     }
 
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', function (e) {
         const fileUploadLabel = e.target.closest('.file-upload');
         if (!fileUploadLabel) return;
         const fileInput = fileUploadLabel.querySelector('input[type="file"]');
@@ -302,7 +291,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    document.addEventListener('change', function(e) {
+    document.addEventListener('change', function (e) {
         if (e.target.classList.contains('question-image-input')) {
             const fileInput = e.target;
             const file = fileInput.files[0];
@@ -310,14 +299,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const errorDiv = container.querySelector('.error-msg');
 
             fileInput.classList.remove('input-error');
-            if(errorDiv) errorDiv.innerText = '';
+            if (errorDiv) errorDiv.innerText = '';
 
             if (!file) return;
 
             const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml'];
             if (!allowedTypes.includes(file.type)) {
                 fileInput.classList.add('input-error');
-                if(errorDiv) errorDiv.innerText = 'Файл должен быть изображением.';
+                if (errorDiv) errorDiv.innerText = 'Файл должен быть изображением.';
                 fileInput.value = '';
                 return;
             }
@@ -358,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     showError(startDateInput, 'Дата начала опроса не может быть в прошлом (до ' + ekbMinDate.split('T')[0] + ').');
                     isValid = false;
                 }
-                if(!startDateInput.value.trim()) {
+                if (!startDateInput.value.trim()) {
                     showError(startDateInput, 'Укажите дату начала.');
                     isValid = false;
                 }
@@ -374,7 +363,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (questions.length === 0) {
                 surveyBuilder.classList.add('input-error');
-                if(dropZoneError) dropZoneError.innerText = 'Добавьте хотя бы один вопрос.';
+                if (dropZoneError) dropZoneError.innerText = 'Добавьте хотя бы один вопрос.';
                 isValid = false;
             }
 
@@ -412,7 +401,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (config.savedQuestions && config.savedQuestions.length > 0) {
-        if(emptyState) emptyState.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'none';
         config.savedQuestions.forEach(q => {
             const block = window.createQuestionBlock(q.type, q);
             surveyBuilder.appendChild(block);
@@ -423,15 +412,14 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const resultsContainer = document.querySelector('.results-container');
     if (!resultsContainer) return;
 
     Chart.register(ChartDataLabels);
 
     const resultsConfig = window.resultsConfig || {
-        chartsData: {},
-        stats: {}
+        chartsData: {}, stats: {}
     };
     const chartsData = resultsConfig.chartsData;
     const stats = resultsConfig.stats;
@@ -441,10 +429,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const ctxPeak = document.getElementById('peakChart');
     if (ctxPeak && stats.peak_dates) {
         new Chart(ctxPeak, {
-            type: 'line',
-            data: {
-                labels: stats.peak_dates || [],
-                datasets: [{
+            type: 'line', data: {
+                labels: stats.peak_dates || [], datasets: [{
                     label: 'Прохождения',
                     data: stats.peak_counts || [],
                     borderColor: '#966EBD',
@@ -452,18 +438,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     fill: true,
                     tension: 0.4
                 }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
+            }, options: {
+                responsive: true, maintainAspectRatio: false, scales: {
                     y: {
-                        beginAtZero: true,
-                        ticks: { stepSize: 1, precision: 0 }
+                        beginAtZero: true, ticks: {stepSize: 1, precision: 0}
                     }
-                },
-                plugins: {
-                    datalabels: { display: false }
+                }, plugins: {
+                    datalabels: {display: false}
                 }
             }
         });
@@ -479,24 +460,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
 
-        const backgroundColors = ['#966EBD', '#FFC26D'];
+        const backgroundColors = ['#966EBD', '#FFC26D',
+
+            '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2', '#9A73C0',
+
+            '#FFBE5F', '#FFC978', '#F5B85E', '#FFD084', '#FFB957'];
 
         const cfg = {
-            type: type,
-            data: {
-                labels: data.labels,
-                datasets: [{
-                    label: 'Ответы',
-                    data: data.data,
-                    backgroundColor: backgroundColors,
+            type: type, data: {
+                labels: data.labels, datasets: [{
+                    label: 'Ответы', data: data.data, backgroundColor: backgroundColors,
                 }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    datalabels: { display: false },
-                    tooltip: {
+            }, options: {
+                responsive: true, maintainAspectRatio: false, plugins: {
+                    datalabels: {display: false}, tooltip: {
                         callbacks: {
                             label: function (context) {
                                 let value = context.raw;
@@ -505,8 +482,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             }
                         }
                     }
-                },
-                scales: {},
+                }, scales: {},
             }
         };
 
@@ -514,28 +490,20 @@ document.addEventListener('DOMContentLoaded', function() {
             cfg.options.indexAxis = 'y';
             cfg.options.scales = {
                 x: {
-                    beginAtZero: true,
-                    ticks: {
-                        stepSize: 1,
-                        callback: function(value) {
+                    beginAtZero: true, ticks: {
+                        stepSize: 1, callback: function (value) {
                             if (Number.isInteger(value)) return value;
                             return null;
                         }
                     }
-                },
-                y: { grid: { display: false } }
+                }, y: {grid: {display: false}}
             };
-            cfg.options.layout = { padding: { right: 42 } };
+            cfg.options.layout = {padding: {right: 42}};
             cfg.options.plugins.datalabels = {
-                anchor: 'end',
-                align: 'right',
-                clamp: true,
-                clip: false,
-                formatter: function(value, ctx) {
+                anchor: 'end', align: 'right', clamp: true, clip: false, formatter: function (value, ctx) {
                     let percent = chartsData[qId].percent[ctx.dataIndex];
                     return percent + "%";
-                },
-                color: '#404040'
+                }, color: '#404040'
             };
         }
 
@@ -545,22 +513,44 @@ document.addEventListener('DOMContentLoaded', function() {
                 formatter: (value, ctx) => {
                     let percent = chartsData[qId].percent[ctx.dataIndex];
                     return percent > 5 ? percent + '%' : '';
-                },
-                color: '#fff',
-                textShadowBlur: 2,
-                textShadowColor: 'rgba(0,0,0,0.5)',
-                font: { weight: 'bold' }
+                }, color: '#fff', textShadowBlur: 2, textShadowColor: 'rgba(0,0,0,0.5)', font: {weight: 'bold'}
             };
         }
 
         chartInstances[canvasId] = new Chart(ctx, cfg);
     }
 
-    window.updateChartType = function(canvasId, newType, qId) {
+    window.updateChartType = function (canvasId, newType, qId) {
         createQuestionChart(canvasId, newType, qId);
     };
 
     for (const [qId, data] of Object.entries(chartsData)) {
         createQuestionChart('chart-' + qId, 'bar', qId);
     }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-get-link').forEach(button => {
+        button.onclick = function (e) {
+            e.preventDefault();
+            const surveyId = this.getAttribute('data-id');
+
+            fetch(`/surveys/${surveyId}/get-link`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Server response not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.link) {
+                        prompt("Скопируйте ссылку на опрос:", data.link);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка fetch:', error);
+                    alert("Не удалось получить ссылку. Проверьте соединение или права доступа.");
+                });
+        };
+    });
 });

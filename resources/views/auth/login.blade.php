@@ -1,8 +1,6 @@
 <x-app-layout>
     <div class="form-container" data-aos="zoom-in">
 
-        <x-auth-session-status class="mb-4" :status="session('status')" />
-
         <h2 style="text-align: center; margin-bottom: 20px;">Вход</h2>
 
         <form method="POST" action="{{ route('login') }}" novalidate>

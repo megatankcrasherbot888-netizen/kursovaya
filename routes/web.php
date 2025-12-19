@@ -16,7 +16,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/surveys/create', [SurveyController::class, 'create'])->name('surveys.create');
     Route::post('/surveys', [SurveyController::class, 'store'])->name('surveys.store');
-    Route::put('/surveys/{survey}', [SurveyController::class, 'store'])->name('surveys.update'); // <-- Добавлен
+    Route::put('/surveys/{survey}', [SurveyController::class, 'store'])->name('surveys.update');
     Route::get('/surveys/entries/{entry_id}', [SurveyController::class, 'showEntry'])
         ->name('surveys.entry');
     Route::delete('/surveys/{id}', [SurveyController::class, 'destroy'])
@@ -29,35 +29,29 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/surveys', [SurveyController::class, 'index'])->name('surveys.index');
 
-// Прохождение опроса (GET) - доступно всем (логику доступа проверим в контроллере)
 Route::get('/surveys/{id}', [SurveyController::class, 'show'])->name('surveys.show');
 
-// Отправка ответов (POST)
 Route::post('/surveys/{id}', [SurveyController::class, 'storeAnswer'])->name('surveys.store_answer');
 
-// Результаты (GET) - только для авторизованных (автора)
 Route::get('/surveys/{id}/results', [SurveyController::class, 'results'])
     ->middleware('auth')
     ->name('surveys.results');
 
 
 Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () {
-    // Общая страница (по умолчанию - Опросы)
     Route::get('/', [AdminController::class, 'index'])->name('admin.index');
 
-    // ОПРОСЫ
     Route::get('/surveys', [AdminController::class, 'surveys'])->name('admin.surveys');
     Route::post('/surveys/{survey}/toggle-block', [AdminController::class, 'toggleBlockSurvey'])->name('admin.survey.toggle_block');
     Route::delete('/surveys/{survey}', [AdminController::class, 'destroySurvey'])->name('admin.survey.destroy');
 
-    // АВТОРЫ
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
     Route::post('/users/{user}/toggle-ban', [AdminController::class, 'toggleBanUser'])->name('admin.user.toggle_ban');
-
-    // Обновление (PUT)
-
-
 });
+
+Route::get('/surveys/{survey}/get-link', [App\Http\Controllers\SurveyController::class, 'getLink'])
+    ->name('surveys.get-link')
+    ->middleware('auth');
 
 Route::get('/users/{user}', [SurveyController::class, 'userProfile'])->name('user.profile');
 require __DIR__.'/auth.php';

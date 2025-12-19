@@ -5,7 +5,7 @@
 
     <div class="results-container">
 
-        <div class="stat-card" data-aos="zoom-in" data-aos-duration="500">
+        <div class="stat-card" data-aos="zoom-in">
             @php
                 if (request('from') === 'my') {
                     $backUrl = route('user.profile', $survey->user);
@@ -37,20 +37,20 @@
 
         @if($isCreator || auth()->user()->is_admin)
         <div class="stats-grid">
-                <div class="stat-card" data-aos="zoom-in" data-aos-duration="500">
+                <div class="stat-card" data-aos="zoom-in">
                     <h3>{{ $stats['total_entries'] }}</h3>
                     <p>Участников</p>
                 </div>
-                <div class="stat-card" data-aos="zoom-in" data-aos-duration="500">
+                <div class="stat-card" data-aos="zoom-in">
                     <h3>{{ $stats['completion_rate'] }}</h3>
                     <p>Доходимость</p>
                 </div>
-                <div class="stat-card" data-aos="zoom-in" data-aos-duration="500">
+                <div class="stat-card" data-aos="zoom-in">
                     <h3>{{ $stats['avg_time'] }}</h3>
                     <p>Среднее время (мин:сек)</p>
                 </div>
 
-                <div class="stat-card stat-card-wide" data-aos="zoom-in" data-aos-duration="500">
+                <div class="stat-card stat-card-wide" data-aos="zoom-in">
                     <p>Активность по дням</p>
                     <div>
                         <canvas id="peakChart"></canvas>
@@ -59,7 +59,7 @@
 
             </div>
         @else
-            <div class="stat-card-pub" data-aos="zoom-in" data-aos-duration="500">
+            <div class="stat-card-pub" data-aos="zoom-in">
                 Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
             </div>
         @endif

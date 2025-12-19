@@ -1,4 +1,4 @@
-<section class="question-card" data-aos="zoom-in" data-aos-duration="500">
+<section class="question-card" data-aos="zoom-in">
 
         <h3>Данные аккаунта</h3>
         <p>Обновите информацию своей учетной записи и адрес электронной почты.</p>
@@ -31,13 +31,12 @@
                         Удалить аватар
                     </button>
                 @endif
-                @error('avatar')
-                <div class="error-message">{{ $message }}</div>
-                @enderror
 
             </div>
         </div>
-
+        @error('avatar')
+        <div class="error-message" style="text-align: center">{{ $message }}</div>
+        @enderror
         <div class="cabinet-field">
             <label for="name">Имя</label>
             <input id="name" name="name" type="text"

@@ -4,7 +4,7 @@
             $backUrl = request('from_profile') ? route('user.profile', $survey->user) : route('surveys.index');
         @endphp
         <a href="{{ $backUrl }}" class="nav-link2">Назад</a>
-        <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
+        <div class="question-card" data-aos="zoom-in">
             <h1>{{ $survey->title }}</h1>
             <p>
                 Вопросов: {{ $survey->questions->count() }}
@@ -24,7 +24,7 @@
             <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
 
             @foreach($survey->questions as $question)
-                <div class="question-card" data-aos="zoom-in" data-aos-duration="500">
+                <div class="question-card" data-aos="zoom-in">
                     <div class="question-header">
                         <h3 class="question-title">
                 <span class="question-number-prefix">
@@ -104,7 +104,7 @@
                 </div>
             @endforeach
 
-            <button type="submit" class="nav-link1" data-aos="zoom-in" data-aos-duration="500">
+            <button type="submit" class="nav-link1" data-aos="zoom-in">
                 Отправить ответы
             </button>
         </form>

@@ -164,11 +164,25 @@ class SurveyController extends Controller
             $completedSurveyIds = \App\Models\SurveyEntry::where('user_id', Auth::id())
                 ->pluck('survey_id')
                 ->toArray();
+        } else {
+            $completedSurveyIds = json_decode($request->cookie('completed_surveys', '[]'), true);
         }
 
         return view('surveys.index', compact('surveys', 'topUsers', 'completedSurveyIds'));
     }
 
+    public function getLink($id)
+    {
+        $survey = Survey::findOrFail($id);
+
+        if (Auth::id() !== $survey->user_id && !Auth::user()->is_admin) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+
+        return response()->json([
+            'link' => route('surveys.show', $survey->id)
+        ]);
+    }
 
     public function create(Request $request)
     {
@@ -533,6 +547,15 @@ class SurveyController extends Controller
                 true,
                 525600
             ));
+        }
+        $response = redirect()->route('surveys.index')->with('success', 'Ответы сохранены!');
+
+        if (!Auth::check()) {
+            $completed = json_decode($request->cookie('completed_surveys', '[]'), true);
+            if (!in_array($id, $completed)) {
+                $completed[] = (int)$id;
+                $response->withCookie(cookie()->make('completed_surveys', json_encode($completed), 525600));
+            }
         }
 
         return $response;

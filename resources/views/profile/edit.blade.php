@@ -2,12 +2,12 @@
     <div class="profile-container">
 
         <h1>Личный кабинет</h1>
-        <a href="{{ route('user.profile', Auth::user()) }}" class="nav-link1" data-aos="zoom-in" data-aos-duration="500">
+        <a href="{{ route('user.profile', Auth::user()) }}" class="nav-link1" data-aos="zoom-in">
             Мой профиль
         </a>
 
         @if (session('status') === 'profile-updated' || session('status') === 'password-updated')
-            <div class="status-message" data-aos="zoom-in" data-aos-duration="500">
+            <div class="status-message" data-aos="zoom-in">
                 Данные успешно обновлены!
             </div>
         @endif

@@ -30,7 +30,7 @@
                 </div>
             </div>
 
-            <div class="canvas-area" data-aos="zoom-in" data-aos-duration="500">
+            <div class="canvas-area" data-aos="zoom-in">
                 <div id="survey-builder" class="drop-zone @error('questions') input-error @enderror">
                     <div class="empty-state">Перетащите блоки сюда</div>
                 </div>

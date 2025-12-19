@@ -2,7 +2,6 @@
     @if(session('link'))
         <script>
             document.addEventListener("DOMContentLoaded", function() {
-                // Используем prompt вместо alert, чтобы пользователь мог легко скопировать ссылку
                 let link = "{{ session('link') }}";
                 prompt("Опрос успешно создан! Скопируйте ссылку для доступа:", link);
             });
@@ -72,7 +71,7 @@
                                         @elseif($survey->access_type == 'registered')
                                             <span class="badge">Для зарегистрированных</span>
                                         @else
-                                            <span class="badge">По ссылке</span>
+                                            <button class="badge js-get-link" data-id="{{ $survey->id }}" style="border: none; cursor: pointer">По ссылке (получить ссылку)</button>
                                         @endif
 
                                         @if($survey->is_infinite)
