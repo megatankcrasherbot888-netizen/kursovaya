@@ -17,7 +17,7 @@
             </a>
         </div>
 
-        <h2>Управление опросами</h2>
+        <h3>Управление опросами</h3>
 
         <form method="GET" action="{{ route('admin.surveys') }}">
             <input type="text" name="search" placeholder="Поиск по имени" value="{{ request('search') }}" class="admin-input">
