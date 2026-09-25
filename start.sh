@@ -3,6 +3,8 @@
 # 1. Очищаем кэш конфигурации
 php artisan config:clear
 
+php artisan storage:link --force
+
 # 2. Полностью сбрасываем БД, пересоздаем таблицы и накатываем сиды заново
 php artisan migrate:fresh --force --seed
 
