@@ -8,6 +8,13 @@ class Survey extends Model
 {
     protected $guarded = [];
 
+    protected $casts = [
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
+        'is_infinite' => 'boolean',
+        'is_blocked' => 'boolean',
+    ];
+
     public function questions()
     {
         return $this->hasMany(Question::class)->orderBy('order');
@@ -22,10 +29,20 @@ class Survey extends Model
     {
         return $this->hasMany(SurveyEntry::class);
     }
-    protected $casts = [
-        'start_date' => 'datetime',
-        'end_date' => 'datetime',
-        'is_infinite' => 'boolean',
-        'is_blocked' => 'boolean',
-    ];
+
+    // Вспомогательные методы статусов
+    public function isReportPending(): bool
+    {
+        return $this->ai_report_status === 'pending';
+    }
+
+    public function isReportCompleted(): bool
+    {
+        return $this->ai_report_status === 'completed';
+    }
+
+    public function isReportFailed(): bool
+    {
+        return $this->ai_report_status === 'failed';
+    }
 }

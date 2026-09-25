@@ -482,7 +482,8 @@ class SurveyController extends Controller
 
         if (session()->has('survey_start_' . $id)) {
             $startTime = \Carbon\Carbon::parse(session('survey_start_' . $id));
-            $duration = abs(now()->diffInSeconds($startTime));
+            // Округляем до целых секунд и приводим к int для совместимости с PostgreSQL
+            $duration = (int) round(abs(now()->diffInSeconds($startTime)));
             session()->forget('survey_start_' . $id);
         }
 

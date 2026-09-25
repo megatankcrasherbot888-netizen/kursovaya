@@ -5,6 +5,7 @@ use App\Http\Controllers\SurveyController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\IsAdmin;
+use App\Http\Controllers\SurveyAiReportController;
 
 
 Route::get('/', [SurveyController::class, 'mainPage'])->name('main_page');
@@ -55,3 +56,8 @@ Route::get('/surveys/{survey}/get-link', [App\Http\Controllers\SurveyController:
 
 Route::get('/users/{user}', [SurveyController::class, 'userProfile'])->name('user.profile');
 require __DIR__.'/auth.php';
+
+Route::middleware(['auth'])->group(function () {
+    Route::post('/surveys/{survey}/generate-ai-report', [SurveyAiReportController::class, 'generate'])->name('surveys.ai-report.generate');
+    Route::get('/surveys/{survey}/ai-report-status', [SurveyAiReportController::class, 'status'])->name('surveys.ai-report.status');
+});

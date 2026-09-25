@@ -1,6 +1,6 @@
 FROM php:8.2-cli
 
-# Установка системных зависимостей, библиотек для GD и драйверов баз данных
+# Установка системных зависимостей, библиотек для GD и драйверов БД
 RUN apt-get update && apt-get install -y \
     git unzip libpq-dev libzip-dev \
     libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
@@ -17,7 +17,10 @@ COPY . .
 # Установка зависимостей Laravel
 RUN composer install --no-dev --optimize-autoloader
 
+# Делаем скрипт запуска исполняемым
+RUN chmod +x start.sh
+
 EXPOSE 10000
 
-# Запуск миграций и сервера при старте контейнера
-CMD php artisan config:clear && php artisan migrate --force --seed && php artisan serve --host=0.0.0.0 --port=10000
+# Запускаем наш скрипт
+CMD ["/bin/sh", "start.sh"]

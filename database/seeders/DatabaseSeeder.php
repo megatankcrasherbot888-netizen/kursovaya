@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
         $admin = User::firstOrCreate(
             ['email' => 'admin@admin.com'],
             [
-                'name' => 'Артём',
+                'name' => 'ADMIN😎😎😎',
                 'password' => Hash::make('123456789'),
                 'is_admin' => true,
                 'avatar_path' => 'avatars/admin.png',
