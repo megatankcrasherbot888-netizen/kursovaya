@@ -13,6 +13,9 @@ class SurveyAiReportController extends Controller
      */
     public function generate(Survey $survey): JsonResponse
     {
+        // Проверка прав (например, только автор или админ)
+        // $this->authorize('update', $survey);
+
         if ($survey->isReportPending()) {
             return response()->json([
                 'status' => 'pending',
@@ -20,14 +23,8 @@ class SurveyAiReportController extends Controller
             ]);
         }
 
-        // 1. Ставим джобу в очередь
+        // Ставим джобу в очередь
         GenerateSurveyAiReportJob::dispatch($survey);
-
-        // 2. Страховка: заставляем сервер отработать очередь в фоновом потоке ОС
-        if (function_exists('exec')) {
-            $artisanPath = base_path('artisan');
-            exec("php {$artisanPath} queue:work --stop-when-empty > /dev/null 2>&1 &");
-        }
 
         return response()->json([
             'status' => 'pending',
