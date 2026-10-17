@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="question-container" style="max-width: 1140px;">
-        <div class="main-container" data-aos="zoom-in">
+        <div class="main-container">
             <div style="max-width: 640px;">
                 <span class="badge" style="margin-bottom: 14px;">Платформа опросов и аналитики</span>
                 <h1>Система для эффективного сбора мнений и наглядной визуализации результатов.</h1>
@@ -25,7 +25,7 @@
         </div>
 
         <div class="home-action-grid">
-            <div class="question-card" data-aos="zoom-in" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
+            <div class="question-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
                 <div>
                     <h3 style="font-size: 1.25rem; margin-bottom: 6px;">Проходите опросы</h3>
                     <p style="color: var(--text-secondary);">Делитесь своим мнением в публичных анкетах других участников сообщества.</p>
@@ -33,7 +33,7 @@
                 <a href="{{ route('surveys.index') }}" class="nav-link1" style="width: fit-content;">Перейти к опросам</a>
             </div>
 
-            <div class="question-card" data-aos="zoom-in" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
+            <div class="question-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
                 <div>
                     <h3 style="font-size: 1.25rem; margin-bottom: 6px;">Создавайте свои исследования</h3>
                     <p style="color: var(--text-secondary);">Удобный drag-and-drop конструктор, гибкая статистика и экспорт в PDF/Excel.</p>
@@ -43,7 +43,7 @@
         </div>
 
         <div class="home-bottom-grid">
-            <div class="main-container" data-aos="zoom-in" style="flex-direction: column; justify-content: center; align-items: flex-start; text-align: left;">
+            <div class="main-container" style="flex-direction: column; justify-content: center; align-items: flex-start; text-align: left;">
                 <span class="badge badge-purple">Живая статистика</span>
                 <h1 style="font-size: 2.2rem; color: var(--brand-purple-dark); margin: 8px 0;">
                     Опросов на платформе: {{ $totalSurveysCount }}
@@ -51,7 +51,7 @@
                 <p style="color: var(--text-secondary);">И это число растет с каждым днем благодаря активности наших авторов!</p>
             </div>
 
-            <div class="top-users-card" data-aos="zoom-in">
+            <div class="top-users-card">
                 <h4>Топ пользователей</h4>
                 <p class="subtitle">по пройденным опросам за месяц</p>
 
