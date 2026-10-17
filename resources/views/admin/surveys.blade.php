@@ -1,75 +1,107 @@
 <x-app-layout>
     <div class="admin-container">
-        <h1>Панель администратора</h1>
+
+        <div class="admin-header-bar">
+            <div>
+                <span class="badge" style="margin-bottom: 6px;">Администрирование</span>
+                <h1>Управление опросами</h1>
+            </div>
+
+            <div class="admin-nav">
+                <a href="{{ route('admin.surveys') }}" class="{{ request()->routeIs('admin.surveys') ? 'active' : '' }}">
+                    Опросы
+                </a>
+                <a href="{{ route('admin.users') }}" class="{{ request()->routeIs('admin.users') ? 'active' : '' }}">
+                    Пользователи
+                </a>
+            </div>
+        </div>
 
         @if (session('success'))
-            <div style="background: #e5c9ff; color: #8855b0; padding: 1rem; margin-bottom: 1rem; border-radius: 13px;">
+            <div class="survey-card" style="padding: 16px 22px; border-color: var(--brand-purple); background: rgba(150, 110, 189, 0.16); color: var(--brand-purple-deep); font-weight: 600;">
                 {{ session('success') }}
             </div>
         @endif
 
-        <div class="admin-nav">
-            <a href="{{ route('admin.surveys') }}" class="{{ request()->routeIs('admin.surveys') ? 'active' : '' }}">
-                Опросы
-            </a>
-            <a href="{{ route('admin.users') }}" class="{{ request()->routeIs('admin.users') ? 'active' : '' }}">
-                Пользователи
-            </a>
-        </div>
-
-        <h3>Управление опросами</h3>
-
-        <form method="GET" action="{{ route('admin.surveys') }}">
-            <input type="text" name="search" placeholder="Поиск по имени" value="{{ request('search') }}" class="admin-input">
-            <button type="submit" class="nav-link1">Поиск</button>
+        <form method="GET" action="{{ route('admin.surveys') }}" class="admin-search-form">
+            <input type="text"
+                   name="search"
+                   placeholder="Поиск по названию опроса..."
+                   value="{{ request('search') }}"
+                   class="admin-input">
+            <button type="submit" class="nav-link1">Найти</button>
             @if(request('search'))
                 <a href="{{ route('admin.surveys') }}" class="nav-link2">Сбросить</a>
             @endif
         </form>
 
-        <table class="admin-table">
-            <thead>
-            <tr>
-                <th>Название</th>
-                <th>Автор</th>
-                <th>Создан</th>
-                <th>Статус</th>
-                <th>Действия</th>
-            </tr>
-            </thead>
-            <tbody>
-            @foreach($surveys as $survey)
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead>
                 <tr>
-                    <td>{{ $survey->title }}</td>
-                    <td><a href="{{ route('admin.users', ['search' => $survey->user->name]) }}" style="font-weight: bold">{{ $survey->user->name }}</a></td>
-                    <td>{{ $survey->created_at->format('d.m.Y H:i') }}</td>
-                    <td>
-                        @if($survey->is_blocked)
-                            <span style="color: #966EBD; font-weight: bold;">Заблокирован</span>
-                        @else
-                            <span>Активен</span>
-                        @endif
-                    </td>
-                    <td>
-                        <a href="{{ route('surveys.show', $survey->id) }}" class="nav-link2" target="_blank">Просмотр</a>
-                        <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1">Редактировать</a>
-                        <form action="{{ route('admin.survey.toggle_block', $survey) }}" method="POST">
-                            @csrf
-                            <button type="submit" class="nav-link1 {{ $survey->is_blocked ? 'nav-link2' : 'nav-link1' }}">
-                                {{ $survey->is_blocked ? 'Разблокировать' : 'Заблокировать' }}
-                            </button>
-                        </form>
-                        <form action="{{ route('admin.survey.destroy', $survey) }}" method="POST" onsubmit="return confirm('Вы уверены? Удаление необратимо.');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="nav-link1">Удалить</button>
-                        </form>
-                    </td>
+                    <th>Название</th>
+                    <th>Автор</th>
+                    <th>Создан</th>
+                    <th>Статус</th>
+                    <th style="text-align: right;">Действия</th>
                 </tr>
-            @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                @forelse($surveys as $survey)
+                    <tr>
+                        <td style="font-weight: 600;">{{ $survey->title }}</td>
+                        <td>
+                            <a href="{{ route('admin.users', ['search' => $survey->user->name]) }}"
+                               style="font-weight: 700; color: {{ $survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                                {{ $survey->user->name }}
+                            </a>
+                        </td>
+                        <td style="color: var(--text-secondary); font-size: 0.9rem; white-space: nowrap;">
+                            {{ $survey->created_at->format('d.m.Y H:i') }}
+                        </td>
+                        <td>
+                            @if($survey->is_blocked)
+                                <span class="badge-blocked">Заблокирован</span>
+                            @else
+                                <span class="badge-success">Активен</span>
+                            @endif
+                        </td>
+                        <td>
+                            <div class="admin-actions-cell">
+                                <a href="{{ route('surveys.show', $survey->id) }}" class="nav-link2" target="_blank">
+                                    Просмотр
+                                </a>
+                                <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1">
+                                    Редактировать
+                                </a>
+                                <form action="{{ route('admin.survey.toggle_block', $survey) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="{{ $survey->is_blocked ? 'nav-link2' : 'nav-link1' }}">
+                                        {{ $survey->is_blocked ? 'Разблокировать' : 'Заблокировать' }}
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.survey.destroy', $survey) }}" method="POST"
+                                      onsubmit="return confirm('Вы уверены? Удаление необратимо.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-danger-glass">Удалить</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 36px; color: var(--text-muted); font-weight: 600;">
+                            Опросы не найдены
+                        </td>
+                    </tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
 
-        {{ $surveys->links() }}
+        <div class="pagination-wrapper">
+            {{ $surveys->links() }}
+        </div>
     </div>
 </x-app-layout>
