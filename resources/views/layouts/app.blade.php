@@ -7,8 +7,6 @@
     <title>{{ config('app.name', 'SurveyHub') }}</title>
     @vite(['resources/js/app.js'])
     <link rel="icon" href="{{ asset('icon.png') }}">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 </head>
 <body>
 <div class="wrapper">
@@ -22,6 +20,5 @@
     @include('layouts.footer')
 
 </div>
-
 </body>
 </html>
