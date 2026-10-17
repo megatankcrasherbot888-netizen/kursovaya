@@ -1203,3 +1203,30 @@ input[type="checkbox"]:checked::before {
 @media (max-width: 480px) {
     /* TODO: Компактный вид для мобильных экранов <= 480px */
 }
+
+/* Оптимизация Liquid Glass: убираем дорогой blur
+   с больших контейнеров и повторяющихся карточек */
+
+.survey-card,
+.question-card,
+.stat-card,
+.chart-card,
+.export-card,
+.profile-stat-card,
+.sidebar-left,
+.sidebar-right,
+.sidebar-menu,
+.top-users-card,
+.builder-header-bar,
+.drop-zone,
+.admin-header-bar,
+.admin-search-form,
+.admin-table-wrapper,
+.filter-bar,
+.main-container {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    /* Сохраняем полупрозрачный стеклянный вид */
+    background-color: rgba(255, 255, 255, 0.76);
+}
