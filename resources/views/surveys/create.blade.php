@@ -30,7 +30,7 @@
         @endif
 
         <!-- Верхняя шапка конструктора как на референсе -->
-        <div class="builder-header-bar" data-aos="zoom-in">
+        <div class="builder-header-bar">
             <div class="builder-header-title">
                 <h1>{{ $isEdit ? 'Редактирование: ' . $survey->title : 'Создание нового опроса' }}</h1>
                 <span class="badge">{{ $isEdit ? 'Редактирование' : 'Черновик' }}</span>
@@ -45,7 +45,7 @@
 
         <div class="builder-container">
             <!-- Левая панель инструментов -->
-            <div class="sidebar-left" data-aos="zoom-in">
+            <div class="sidebar-left">
                 <div class="sidebar-left-content">
                     <h3>Добавить вопрос</h3>
                     <p class="hint">Перетащите нужный тип вопроса на холст в центре</p>
@@ -60,7 +60,7 @@
             </div>
 
             <!-- Центральный холст вопросов -->
-            <div class="canvas-area" data-aos="zoom-in">
+            <div class="canvas-area">
                 <div id="survey-builder" class="drop-zone @error('questions') input-error @enderror">
                     <div class="empty-state">Перетащите блоки вопросов сюда</div>
                 </div>
@@ -71,7 +71,7 @@
             </div>
 
             <!-- Правая панель настроек опроса -->
-            <div class="sidebar-right" data-aos="zoom-in">
+            <div class="sidebar-right">
                 <h3>Параметры опроса</h3>
                 <p class="hint" style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 16px;">
                     Настройте доступ и сроки проведения

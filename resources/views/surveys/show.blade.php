@@ -4,7 +4,7 @@
             $backUrl = request('from_profile') ? route('user.profile', $survey->user) : route('surveys.index');
         @endphp
 
-        <div class="builder-header-bar" data-aos="zoom-in" style="margin-bottom: 4px;">
+        <div class="builder-header-bar" style="margin-bottom: 4px;">
             <div>
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
                     <h1 style="font-size: 1.5rem; font-weight: 800;">{{ $survey->title }}</h1>
@@ -27,7 +27,7 @@
             <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
 
             @foreach($survey->questions as $question)
-                <div class="question-card" data-aos="zoom-in">
+                <div class="question-card">
                     <div class="question-header">
                         <h3 class="question-title">
                             <span class="question-number-prefix">Вопрос {{ $loop->iteration }}</span>

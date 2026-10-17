@@ -1,4 +1,4 @@
-<section class="question-card" data-aos="zoom-in">
+<section class="question-card">
 
         <h3>Данные аккаунта</h3>
         <p>Обновите информацию своей учетной записи и адрес электронной почты.</p>

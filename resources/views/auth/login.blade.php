@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="form-container2" data-aos="zoom-in">
+    <div class="form-container2">
         <div style="text-align: center; margin-bottom: 24px;">
             <span class="badge" style="margin-bottom: 8px;">Добро пожаловать</span>
             <h2>Вход в аккаунт</h2>

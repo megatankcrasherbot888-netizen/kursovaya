@@ -4,7 +4,7 @@
 
     <div class="results-container">
 
-        <div class="stat-card" data-aos="zoom-in">
+        <div class="stat-card">
             @php
                 if (request('from') === 'my') {
                     $backUrl = route('user.profile',$survey->user);
@@ -31,20 +31,20 @@
 
         @if($isCreator || auth()->user()->is_admin)
             <div class="stats-grid">
-                <div class="stat-card" data-aos="zoom-in">
+                <div class="stat-card">
                     <h3>{{ $stats['total_entries'] }}</h3>
                     <p>Участников</p>
                 </div>
-                <div class="stat-card" data-aos="zoom-in">
+                <div class="stat-card">
                     <h3>{{ $stats['completion_rate'] }}</h3>
                     <p>Доходимость</p>
                 </div>
-                <div class="stat-card" data-aos="zoom-in">
+                <div class="stat-card">
                     <h3>{{ $stats['avg_time'] }}</h3>
                     <p>Среднее время (мин:сек)</p>
                 </div>
 
-                <div class="stat-card stat-card-wide" data-aos="zoom-in">
+                <div class="stat-card stat-card-wide">
                     <p>Активность по дням</p>
                     <div>
                         <canvas id="peakChart"></canvas>
@@ -54,7 +54,6 @@
 
             <!-- БЛОК ИИ-АНАЛИТИКИ -->
             <div class="ai-report-card stat-card"
-                 data-aos="zoom-in"
                  x-data="aiReportManager({{ $survey->id }}, '{{$survey->ai_report_status ?? 'idle' }}')"
                  x-init="init()">
 
@@ -92,14 +91,14 @@
                 </div>
             </div>
         @else
-            <div class="stat-card-pub" data-aos="zoom-in">
+            <div class="stat-card-pub">
                 Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
             </div>
         @endif
 
         <div class="results-grid">
             @foreach($survey->questions as $question)
-                <div class="chart-card" data-aos="zoom-in">
+                <div class="chart-card">
 
                     <div class="chart-header">
                         <h4>{{ $loop->iteration }}. {{$question->title }}</h4>
@@ -159,7 +158,7 @@
         </div>
 
         @if($isCreator || auth()->user()->is_admin)
-            <div class="export-card" data-aos="zoom-in">
+            <div class="export-card">
                 Экспорт результатов:
                 <div>
                     <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'xlsx']) }}" class="nav-link1">

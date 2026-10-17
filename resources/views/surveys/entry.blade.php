@@ -8,8 +8,8 @@
             }
         @endphp
 
-        <a href="{{ $backUrl }}" class="nav-link2" data-aos="zoom-in">Назад</a>
-        <div class="question-card" data-aos="zoom-in">
+        <a href="{{ $backUrl }}" class="nav-link2">Назад</a>
+        <div class="question-card">
             <h1 class="answer-text">Ваши ответы</h1>
             <p class="answer-text">Опрос: {{ $entry->survey->title }}</p>
             <p class="answer-text">
@@ -26,9 +26,9 @@
             @endif
         </div>
 
-        <div class="question-card" data-aos="zoom-in">
+        <div class="question-card">
             @foreach($entry->answers->groupBy('question_id') as $questionId => $answers)
-                <div class="answer-card" data-aos="zoom-in">
+                <div class="answer-card">
                     <h4 class="answer-text">Вопрос {{ $loop->iteration }}: {{ $answers->first()->question->title }}</h4>
                     <div>
 
@@ -58,7 +58,7 @@
 
         </div>
 
-        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1" data-aos="zoom-in">
+        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1">
             Посмотреть общую статистику
         </a>
 

@@ -1,4 +1,4 @@
-<section class="question-card" data-aos="zoom-in">
+<section class="question-card">
         <h3>Обновление пароля</h3>
         <p>Убедитесь, что ваша учетная запись использует длинный и случайный пароль.</p>
 

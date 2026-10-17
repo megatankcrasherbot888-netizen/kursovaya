@@ -53,7 +53,7 @@
                         $isCompleted = in_array($survey->id, $completedSurveyIds ?? []);
                     @endphp
 
-                    <div class="survey-card" data-aos="zoom-in">
+                    <div class="survey-card">
 
                         <div class="survey-header">
                             <div>
@@ -158,7 +158,7 @@
                 <h4>Топ пользователей:</h4>
                 <p class="subtitle">по пройденным опросам за месяц</p>
                 @foreach($topUsers as $user)
-                    <div class="user-row" data-aos="zoom-in">
+                    <div class="user-row">
                         <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
                         <div class="user-info">
                             <a href="{{ route('user.profile', $user['id']) }}">

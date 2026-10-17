@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="form-container2" data-aos="zoom-in">
+    <div class="form-container2">
 
         <h2 style="text-align: center; margin-bottom: 20px;">Регистрация</h2>
 
