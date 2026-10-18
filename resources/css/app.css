@@ -155,7 +155,7 @@ main {
     margin: 28px 0;
 }
 
-main > main {
+main main {
     margin: 0;
 }
 
