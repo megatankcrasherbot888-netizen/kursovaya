@@ -19,8 +19,6 @@
 
     @vite(['resources/js/app.js'])
     <link rel="icon" href="{{ asset('icon.png') }}">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 </head>
 <body>
 <div class="wrapper">
@@ -36,15 +34,6 @@
 </div>
 
 <script>
-    AOS.init({
-        offset: 20,
-        delay: 0,
-        duration: 280,
-        easing: 'ease-out-cubic',
-        once: true,
-        anchorPlacement: 'top-bottom',
-    });
-
     // Переключение темной / светлой темы
     window.toggleTheme = function () {
         const html = document.documentElement;

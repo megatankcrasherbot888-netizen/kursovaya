@@ -43,7 +43,7 @@
     --ambient-blob-4: rgba(255, 194, 109, 0.22);
 
     /* Блюр ТОЛЬКО для навигации */
-    --nav-blur: blur(14px);
+    --nav-blur: blur(12px);
 
     /* Скругления и переходы */
     --radius-sm: 11px;
@@ -110,7 +110,7 @@ body {
     background-color: var(--bg-base);
     color: var(--text-primary);
     line-height: 1.5;
-    min-height: 100vh;
+    min-height: 97vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     position: relative;
@@ -143,8 +143,8 @@ ul {
 
 .wrapper {
     max-width: 1440px;
-    margin: 20px auto;
-    padding: 0 28px;
+    margin: 4px auto;
+    padding: 0 19px;
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 40px);
@@ -153,6 +153,10 @@ ul {
 main {
     flex: 1;
     margin: 28px 0;
+}
+
+main > main {
+    margin: 0;
 }
 
 /* ==========================================================================
@@ -1264,7 +1268,7 @@ input[type="checkbox"]:checked::before {
 
 .form-container2 {
     max-width: 460px;
-    margin: 40px auto;
+    margin: 10px auto;
     background: var(--acrylic-surface);
     border: 1.5px solid var(--glass-border);
     border-radius: var(--radius-xl);

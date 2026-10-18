@@ -12,7 +12,7 @@
             : $svgAvatar;
     @endphp
     <div class="profile-wrapper">
-        <div class="profile-stat-card" data-aos="zoom-in" data-aos-duration="300">
+        <div class="profile-stat-card">
             <img src="{{ $avatarUrl }}" alt="{{ $user->name }}">
 
             <div>
@@ -28,9 +28,9 @@
             </div>
         </div>
 
-        <h3 data-aos="zoom-in" data-aos-duration="300">Статистика</h3>
+        <h3>Статистика</h3>
 
-        <div class="stats-container" data-aos="zoom-in" data-aos-duration="300">
+        <div class="stats-container">
             <div class="profile-stat-card">
                 <div class="stat-number">{{ $stats['takenCount'] }}</div>
                 <p style="color: var(--text-secondary);">Пройдено опросов</p>
@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <h3 data-aos="zoom-in" data-aos-duration="300">Созданные опросы</h3>
+        <h3>Созданные опросы</h3>
 
         @php
             $isOwner = Auth::check() && Auth::user()->id === $user->id;
@@ -53,7 +53,7 @@
 
         <div class="surveys-list">
             @forelse($createdSurveys as $survey)
-                <div class="survey-card" data-aos="zoom-in" data-aos-duration="300">
+                <div class="survey-card">
                     <div class="survey-header">
                         <div>
                             <h3>
