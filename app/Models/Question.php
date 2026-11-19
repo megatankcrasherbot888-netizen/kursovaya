@@ -3,20 +3,48 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Question extends Model
 {
+    public const CHOICE_TYPES = [
+        'single_choice',
+        'multiple_choice',
+        'dropdown',
+    ];
+
+    public const TYPES = [
+        'single_choice',
+        'multiple_choice',
+        'dropdown',
+        'text_input',
+        'file_upload',
+    ];
+
     protected $guarded = [];
 
-    public function options()
+    protected $casts = [
+        'is_required' => 'boolean',
+        'order' => 'integer',
+    ];
+
+    public function isChoice(): bool
+    {
+        return in_array($this->type, self::CHOICE_TYPES, true);
+    }
+
+    public function options(): HasMany
     {
         return $this->hasMany(QuestionOption::class);
     }
-    public function answers()
+
+    public function answers(): HasMany
     {
         return $this->hasMany(QuestionAnswer::class);
     }
-    public function survey()
+
+    public function survey(): BelongsTo
     {
         return $this->belongsTo(Survey::class);
     }

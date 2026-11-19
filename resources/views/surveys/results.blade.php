@@ -1,15 +1,13 @@
 <x-app-layout>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
-
     <div class="results-container">
-
         <div class="stat-card">
             @php
                 if (request('from') === 'my') {
-                    $backUrl = route('user.profile',$survey->user);
+                    $backUrl = route('user.profile', $survey->user);
                 } elseif (request('my')) {
-                    $backUrl = route('surveys.index', ['my' => 1]);                 } else {$backUrl = route('surveys.index');
+                    $backUrl = route('surveys.index', ['my' => 1]);
+                } else {
+                    $backUrl = route('surveys.index');
                 }
             @endphp
 
@@ -20,12 +18,12 @@
             <p>
                 Создатель опроса:
                 <a href="{{ route('user.profile', $survey->user) }}"
-                   style="text-decoration: none; font-weight: bold; color: {{ $survey->user->is_admin ? '#966EBD' : 'black' }};">
+                   style="font-weight: bold; color: {{ $survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
                     {{ $survey->user->name }}
                 </a>
             </p>
             <p>
-                Дата начала опроса: {{ \Carbon\Carbon::parse($survey->start_date)->format('d.m.Y H:i') }}
+                Дата начала опроса: {{ $survey->start_date ? $survey->start_date->format('d.m.Y H:i') : '—' }}
             </p>
         </div>
 
@@ -46,15 +44,14 @@
 
                 <div class="stat-card stat-card-wide">
                     <p>Активность по дням</p>
-                    <div>
+                    <div style="position: relative; height: 260px;">
                         <canvas id="peakChart"></canvas>
                     </div>
                 </div>
             </div>
 
-            <!-- БЛОК ИИ-АНАЛИТИКИ -->
             <div class="ai-report-card stat-card"
-                 x-data="aiReportManager({{ $survey->id }}, '{{$survey->ai_report_status ?? 'idle' }}')"
+                 x-data="aiReportManager({{ $survey->id }}, '{{ $survey->ai_report_status ?? 'idle' }}')"
                  x-init="init()">
 
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
@@ -73,25 +70,22 @@
                     </button>
                 </div>
 
-                <!-- Состояние: В процессе генерации -->
                 <div x-show="status === 'pending'" style="margin-top: 1rem;" class="status-message">
-                    <span class="ai-spinner"></span> Идет анализ данных и формирование отчета с помощью ИИ. Это может занять до 1-2 минут...
+                    <span class="ai-spinner"></span> Идет анализ данных и формирование отчета с помощью ИИ. Это может занять до 1–2 минут...
                 </div>
 
-                <!-- Состояние: Ошибка -->
                 <div x-show="status === 'failed'" style="margin-top: 1rem; color: var(--color-danger, #e3342f);" class="error-message">
                     <strong>Произошла ошибка:</strong>
                     <p x-text="errorMessage" style="margin-top: 0.5rem;"></p>
                 </div>
 
-                <!-- Состояние: Готово -->
                 <div x-show="status === 'completed' && reportText" style="margin-top: 1rem;">
-                    <hr style="margin-bottom: 1rem; border: 0; border-top: 1px solid #e2e8f0;">
+                    <hr style="margin-bottom: 1rem; border: 0; border-top: 1px solid var(--brand-purple-border);">
                     <div class="report-content" x-html="reportText"></div>
                 </div>
             </div>
         @else
-            <div class="stat-card-pub">
+            <div class="stat-card">
                 Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
             </div>
         @endif
@@ -99,12 +93,11 @@
         <div class="results-grid">
             @foreach($survey->questions as $question)
                 <div class="chart-card">
-
                     <div class="chart-header">
-                        <h4>{{ $loop->iteration }}. {{$question->title }}</h4>
+                        <h4>{{ $loop->iteration }}. {{ $question->title }}</h4>
 
-                        @if(in_array($question->type, ['single_choice', 'multiple_choice', 'dropdown']))
-                            <select onchange="updateChartType('chart-{{ $question->id }}', this.value, {{$question->id }})"
+                        @if($question->isChoice())
+                            <select onchange="updateChartType('chart-{{ $question->id }}', this.value, {{ $question->id }})"
                                     class="chart-select">
                                 <option value="bar">Гистограмма</option>
                                 <option value="pie">Круговая</option>
@@ -112,39 +105,36 @@
                             </select>
                         @else
                             <span class="badge">
-                                {{ $question->type == 'text_input' ? 'Текстовые ответы' : 'Загруженные файлы' }}
+                                {{ $question->type === 'text_input' ? 'Текстовые ответы' : 'Загруженные файлы' }}
                             </span>
                         @endif
                     </div>
 
-                    @if(in_array($question->type, ['single_choice', 'multiple_choice', 'dropdown']))
+                    @if($question->isChoice())
                         <div style="position: relative; height: 250px;">
                             <canvas id="chart-{{ $question->id }}"></canvas>
                         </div>
-
                     @elseif($question->type === 'text_input')
                         <div class="text-answers-list">
                             @forelse($question->answers as $answer)
                                 <div class="text-answer-item">
-                                    {{ $answer->value }}
-                                    <div class="answer-date">{{ $answer->user }}</div>
+                                    <div>
+                                        <div>{{ $answer->value }}</div>
+                                        <div class="answer-date">{{ $answer->surveyEntry?->user?->name ?? 'Гость' }}</div>
+                                    </div>
                                     <div class="answer-date">{{ $answer->created_at->format('d.m.Y H:i') }}</div>
                                 </div>
                             @empty
                                 <p class="no-answers">Нет ответов</p>
                             @endforelse
                         </div>
-
                     @elseif($question->type === 'file_upload')
                         <div class="file-answers-list">
                             @forelse($question->answers as $answer)
                                 <div class="file-answer-item">
-                                    <span style="font-size: 1.2rem;"></span>
-
-                                    <a href="{{ route('surveys.download', $answer->id) }}" class="file-link">
+                                    <a href="{{ route('surveys.download', $answer) }}" class="file-link">
                                         Скачать файл
                                     </a>
-
                                     <div class="answer-date">{{ $answer->created_at->format('d.m.Y H:i') }}</div>
                                 </div>
                             @empty
@@ -152,7 +142,6 @@
                             @endforelse
                         </div>
                     @endif
-
                 </div>
             @endforeach
         </div>
@@ -161,13 +150,13 @@
             <div class="export-card">
                 Экспорт результатов:
                 <div>
-                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'xlsx']) }}" class="nav-link1">
+                    <a href="{{ route('surveys.export', ['survey' => $survey, 'format' => 'xlsx']) }}" class="nav-link1">
                         Excel
                     </a>
-                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'csv']) }}" class="nav-link2">
+                    <a href="{{ route('surveys.export', ['survey' => $survey, 'format' => 'csv']) }}" class="nav-link2">
                         CSV
                     </a>
-                    <a href="{{ route('surveys.export', ['id' => $survey->id, 'format' => 'pdf']) }}" class="nav-link1">
+                    <a href="{{ route('surveys.export', ['survey' => $survey, 'format' => 'pdf']) }}" class="nav-link1">
                         PDF
                     </a>
                 </div>
@@ -186,7 +175,7 @@
 
         function aiReportManager(surveyId, initialStatus) {
             return {
-                surveyId: surveyId,
+                surveyId,
                 status: initialStatus || 'idle',
                 reportText: @json($survey->ai_report ?? ''),
                 errorMessage: @json($survey->ai_report_error ?? ''),
@@ -206,7 +195,7 @@
                         const res = await fetch(`/surveys/${this.surveyId}/generate-ai-report`, {
                             method: 'POST',
                             headers: {
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                                 'Accept': 'application/json',
                                 'Content-Type': 'application/json'
                             }
@@ -246,7 +235,7 @@
                         }
                     }, 3000);
                 }
-            }
+            };
         }
     </script>
 </x-app-layout>

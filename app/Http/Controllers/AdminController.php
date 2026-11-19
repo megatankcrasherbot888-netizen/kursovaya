@@ -4,81 +4,67 @@ namespace App\Http\Controllers;
 
 use App\Models\Survey;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AdminController extends Controller
 {
-    // Общая страница (редирект на опросы по умолчанию)
-    public function index()
+    public function index(): RedirectResponse
     {
         return redirect()->route('admin.surveys');
     }
 
-    // Вкладка "ОПРОСЫ"
-    public function surveys(Request $request)
+    public function surveys(Request $request): View
     {
-        $query = Survey::with('user')->latest();
-
-        if ($request->filled('search')) {
-            // Например, поиск по названию опроса
-            $query->where('title', 'like', '%' . $request->search . '%');
-        }
-
-        $surveys = $query->paginate(10)->withQueryString();
+        $surveys = Survey::with('user')
+            ->when($request->filled('search'), fn ($q) => $q->where('title', 'like', '%' . $request->string('search')->trim() . '%'))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.surveys', compact('surveys'));
     }
 
-
-    // Вкладка "СОЗДАТЕЛИ"
-    public function users(Request $request)
+    public function users(Request $request): View
     {
-        $query = User::query()
-            ->withCount('surveys') // Считаем количество опросов
-            ->where('is_admin', false); // Не показываем самого админа
-
-        // Поиск по имени
-        if ($request->has('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
-
-        }
-
-        $users = $query->paginate(10)->withQueryString();
+        $users = User::query()
+            ->withCount('surveys')
+            ->where('is_admin', false)
+            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%' . $request->string('search')->trim() . '%'))
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.users', compact('users'));
     }
 
-    // ----------------------------------
-    // ЛОГИКА ДЕЙСТВИЙ
-    // ----------------------------------
-
-    // Блокировка/Разблокировка опроса
-    public function toggleBlockSurvey(Survey $survey)
+    public function toggleBlockSurvey(Survey $survey): RedirectResponse
     {
-        $survey->is_blocked = !$survey->is_blocked;
-        $survey->save();
+        $survey->update(['is_blocked' => !$survey->is_blocked]);
 
-        $message = $survey->is_blocked ? "Опрос $survey->title заблокирован." : "Опрос $survey->title разблокирован.";
+        $message = $survey->is_blocked
+            ? "Опрос «{$survey->title}» заблокирован."
+            : "Опрос «{$survey->title}» разблокирован.";
+
         return back()->with('success', $message);
     }
 
-    // Удаление опроса (только для админа)
-    public function destroySurvey(Survey $survey)
+    public function destroySurvey(Survey $survey): RedirectResponse
     {
+        $title = $survey->title;
         $survey->delete();
-        return back()->with('success', "Опрос $survey->title полностью удален.");
+
+        return back()->with('success', "Опрос «{$title}» полностью удален.");
     }
 
-    // Бан/Разбан пользователя
-    public function toggleBanUser(User $user)
+    public function toggleBanUser(User $user): RedirectResponse
     {
-        $user->is_banned = !$user->is_banned;
-        $user->save();
+        $user->update(['is_banned' => !$user->is_banned]);
 
-        $message = $user->is_banned ? "$user->name заблокирован." : "$user->name разблокирован.";
+        $message = $user->is_banned
+            ? "{$user->name} заблокирован."
+            : "{$user->name} разблокирован.";
+
         return back()->with('success', $message);
     }
-
-    // 1. ОТКРЫТИЕ СТРАНИЦЫ РЕДАКТИРОВАНИЯ
 }

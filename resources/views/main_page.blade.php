@@ -51,24 +51,7 @@
                 <p style="color: var(--text-secondary);">И это число растет с каждым днем благодаря активности наших авторов!</p>
             </div>
 
-            <div class="top-users-card">
-                <h4>Топ пользователей</h4>
-                <p class="subtitle">по пройденным опросам за месяц</p>
-
-                @foreach($topUsers as $user)
-                    <div class="user-row">
-                        <img src="{{ $user['avatar'] }}" alt="avatar" class="user-avatar">
-                        <div class="user-info">
-                            <a href="{{ route('user.profile', $user['id']) }}">
-                                <span class="name" style="color: {{ $user['is_admin'] ? '#966EBD' : 'var(--text-primary)' }};">
-                                    {{ $user['name'] }}
-                                </span>
-                            </a>
-                        </div>
-                        <div class="user-score">{{ $user['count'] }}</div>
-                    </div>
-                @endforeach
-            </div>
+            @include('partials.top-users', ['topUsers' => $topUsers])
         </div>
     </div>
 </x-app-layout>

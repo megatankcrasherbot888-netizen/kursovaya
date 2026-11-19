@@ -31,38 +31,23 @@
     </nav>
 
     <div class="nav-right">
-        <!-- Переключатель светлой / темной темы -->
         <button type="button"
                 class="theme-toggle-btn"
                 onclick="toggleTheme()"
                 title="Переключить тему"
                 aria-label="Переключить тему">
-            <!-- Иконка Солнца (показывается в темной теме) -->
             <svg class="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="4"/>
                 <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
             </svg>
-            <!-- Иконка Луны (показывается в светлой теме) -->
             <svg class="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
             </svg>
         </button>
 
         @auth
-            @php
-                $cleanName = trim(preg_replace('/[^\p{L}\p{N}\s]/u', '', Auth::user()->name)) ?: 'U';
-                $words = preg_split('/\s+/u', $cleanName);
-                $initials = count($words) >= 2
-                    ? mb_strtoupper(mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1))
-                    : mb_strtoupper(mb_substr($words[0], 0, 2));
-                $svgAvatar = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#966EBD"/><text x="50" y="53" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">' . $initials . '</text></svg>');
-
-                $navAvatar = Auth::user()->avatar_path
-                    ? asset('storage/' . Auth::user()->avatar_path)
-                    : $svgAvatar;
-            @endphp
             <a href="{{ route('user.profile', Auth::user()) }}" class="user-pill" title="Публичный профиль">
-                <img src="{{ $navAvatar }}" alt="{{ Auth::user()->name }}">
+                <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}">
                 <span style="color: {{ Auth::user()->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
                     {{ Auth::user()->name }}
                 </span>
@@ -77,6 +62,6 @@
         @else
             <a href="{{ route('login') }}" class="nav-link2">Войти</a>
             <a href="{{ route('register') }}" class="nav-link1">Регистрация</a>
-        @endguest
+        @endauth
     </div>
 </header>

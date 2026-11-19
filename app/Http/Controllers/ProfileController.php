@@ -3,79 +3,47 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\SurveyStatsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use App\Models\Survey;
-use App\Models\SurveyEntry;
-use Illuminate\Support\Facades\Storage; // <-- ДОБАВИТЬ ЭТУ СТРОКУ
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
-    public function edit(Request $request)
+    public function edit(Request $request, SurveyStatsService $statsService): View
     {
         $user = $request->user();
-
-        // 1. Количество созданных опросов
-        $createdCount = Survey::where('user_id', $user->id)->count();
-
-        // 2. Количество пройденных опросов (мной)
-        $takenCount = SurveyEntry::where('user_id', $user->id)->count();
-
-        // 3. Сколько раз прошли МОИ опросы (популярность)
-        // Берем все мои опросы и считаем сумму их entries (прохождений)
-        $receivedCount = Survey::where('user_id', $user->id)
-            ->withCount('entries')
-            ->get()
-            ->sum('entries_count');
+        $stats = $statsService->getUserStats($user);
 
         return view('profile.edit', [
-            'user' => $request->user(),
-            'createdCount' => $createdCount,
-            'takenCount' => $takenCount,
-            'receivedCount' => $receivedCount,
+            'user' => $user,
+            'createdCount' => $stats['createdCount'],
+            'takenCount' => $stats['takenCount'],
+            'receivedCount' => $stats['receivedCount'],
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
+        $user->fill($request->safe()->only(['name', 'email']));
 
-        // 1. Заполняем основные поля (имя, email) из валидированных данных
-        $user->fill($request->validated());
+        $disk = Storage::disk('public');
 
-        // --- ЛОГИКА ОБРАБОТКИ АВАТАРКИ ---
-
-        // Проверяем, нужно ли удалить старую аватарку
-// Проверяем, нужно ли удалить старую аватарку
-        if ($request->has('remove_avatar') && $user->avatar_path) {
-            // Убедитесь, что 'public' указан
-            Storage::disk('public')->delete($user->avatar_path);
+        if ($request->boolean('remove_avatar') && $user->avatar_path) {
+            $disk->delete($user->avatar_path);
             $user->avatar_path = null;
         }
 
-// Проверяем, загружен ли новый файл
-        if ($request->file('avatar')) {
-            // Если старый файл существует, удаляем его
+        if ($request->hasFile('avatar')) {
             if ($user->avatar_path) {
-                // Убедитесь, что 'public' указан
-                Storage::disk('public')->delete($user->avatar_path);
+                $disk->delete($user->avatar_path);
             }
-
-            // Сохраняем новый файл в папку 'avatars' на диске 'public'
-            $path = $request->file('avatar')->store('avatars', 'public');
-
-            // Обновляем путь в базе данных
-            $user->avatar_path = $path;
+            $user->avatar_path = $request->file('avatar')->store('avatars', 'public');
         }
-        // --- КОНЕЦ ЛОГИКИ АВАТАРКИ ---
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -86,9 +54,6 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
-    /**
-     * Delete the user's account.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         $request->validateWithBag('userDeletion', [
@@ -97,8 +62,11 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        Auth::logout();
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
+        Auth::logout();
         $user->delete();
 
         $request->session()->invalidate();

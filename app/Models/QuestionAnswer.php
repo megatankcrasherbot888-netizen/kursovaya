@@ -4,13 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Crypt;
+use Throwable;
 
 class QuestionAnswer extends Model
 {
     use HasFactory;
-
-    protected $guarded = [];
 
     protected $fillable = [
         'survey_entry_id',
@@ -18,17 +18,14 @@ class QuestionAnswer extends Model
         'value',
     ];
 
-    public function setValueAttribute($value)
+    public function setValueAttribute(mixed $value): void
     {
-        if ($value === null) {
-            $this->attributes['value'] = null;
-            return;
-        }
-
-        $this->attributes['value'] = Crypt::encryptString($value);
+        $this->attributes['value'] = $value === null
+            ? null
+            : Crypt::encryptString((string) $value);
     }
 
-    public function getValueAttribute($value)
+    public function getValueAttribute(?string $value): ?string
     {
         if ($value === null) {
             return null;
@@ -36,25 +33,17 @@ class QuestionAnswer extends Model
 
         try {
             return Crypt::decryptString($value);
-        } catch (\Exception $e) {
+        } catch (Throwable) {
             return $value;
         }
     }
 
-    // --- СВЯЗИ ---
-
-    public function question()
+    public function question(): BelongsTo
     {
         return $this->belongsTo(Question::class);
     }
 
-    public function surveyEntry()
-    {
-        return $this->belongsTo(SurveyEntry::class, 'survey_entry_id');
-    }
-
-
-    public function entry()
+    public function surveyEntry(): BelongsTo
     {
         return $this->belongsTo(SurveyEntry::class, 'survey_entry_id');
     }

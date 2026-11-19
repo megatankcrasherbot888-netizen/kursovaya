@@ -1,8 +1,6 @@
 import './bootstrap';
 import '../css/app.css';
 import Alpine from 'alpinejs';
-
-
 import Sortable from 'sortablejs';
 import Chart from 'chart.js/auto';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -11,15 +9,13 @@ window.Alpine = Alpine;
 Alpine.start();
 
 document.addEventListener('DOMContentLoaded', () => {
-    const wrapper = document.querySelector('[data-pagination]');
-    if (wrapper) {
-        const isMobile = window.matchMedia('(max-width: 640px)').matches;
-        wrapper.dataset.eachSide = isMobile ? 0 : 2;
-    }
+    initAvatarAutoSubmit();
+    initSurveyBuilder();
+    initResultsCharts();
+    initCopyLinkButtons();
 });
 
-
-document.addEventListener('DOMContentLoaded', function () {
+function initAvatarAutoSubmit() {
     const avatarInput = document.getElementById('avatar_upload_input');
     const profileForm = document.getElementById('profile-info-form');
 
@@ -30,21 +26,20 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
-});
+}
 
+function getLocalNowForInput() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
 
-document.addEventListener('DOMContentLoaded', function () {
+function initSurveyBuilder() {
     const surveyBuilder = document.getElementById('survey-builder');
-
     if (!surveyBuilder) return;
 
-    const config = window.surveyConfig || {
-        errors: [], ekbMinDate: '', savedQuestions: []
-    };
-
-    const serverErrors = config.errors;
-    const ekbMinDate = config.ekbMinDate;
-
+    const config = window.surveyConfig || { isEdit: false, errors: {}, ekbMinDate: '', savedQuestions: [] };
+    const serverErrors = config.errors || {};
     const toolsList = document.getElementById('tools-list');
     const emptyState = document.querySelector('.empty-state');
     const startDateInput = document.getElementById('start_date');
@@ -52,22 +47,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const foreverCheckbox = document.getElementById('forever');
     const surveyForm = document.getElementById('survey-form');
 
-    function getNowForInput() {
-        const now = new Date();
-        now.setSeconds(0, 0);
-        return now.toISOString().slice(0, 16);
-    }
-
-    const nowValue = getNowForInput();
+    const nowValue = getLocalNowForInput();
 
     if (startDateInput) {
-        startDateInput.min = nowValue;
-
-        if (startDateInput.value && startDateInput.value < nowValue) {
-            startDateInput.value = '';
+        if (!config.isEdit) {
+            startDateInput.min = nowValue;
+            if (startDateInput.value && startDateInput.value < nowValue) {
+                startDateInput.value = '';
+            }
         }
 
         startDateInput.addEventListener('change', function () {
+            if (!endDateInput) return;
             endDateInput.min = this.value;
             if (endDateInput.value && endDateInput.value < this.value) {
                 endDateInput.value = '';
@@ -82,20 +73,18 @@ document.addEventListener('DOMContentLoaded', function () {
             endDateInput.disabled = true;
             endDateInput.value = '';
             endDateInput.classList.remove('input-error');
-            const errDiv = endDateInput.closest('.setting-group').querySelector('.error-msg');
+            const errDiv = endDateInput.closest('.setting-group')?.querySelector('.error-msg');
             if (errDiv) errDiv.innerText = '';
         } else {
             endDateInput.disabled = false;
-            if (startDateInput && startDateInput.value) {
+            if (startDateInput?.value) {
                 endDateInput.min = startDateInput.value;
             }
         }
     };
 
-
-    if (foreverCheckbox) toggleEndDate();
-
-    if (startDateInput && startDateInput.value && endDateInput) {
+    if (foreverCheckbox) window.toggleEndDate();
+    if (startDateInput?.value && endDateInput) {
         endDateInput.min = startDateInput.value;
     }
 
@@ -107,8 +96,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     window.updateQuestionNumbers = function () {
-        const blocks = surveyBuilder.querySelectorAll('.question-block');
-        blocks.forEach((block, index) => {
+        surveyBuilder.querySelectorAll('.question-block').forEach((block, index) => {
             const numSpan = block.querySelector('.question-number');
             if (numSpan) numSpan.textContent = 'Вопрос ' + (index + 1);
         });
@@ -119,16 +107,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const container = btn.previousElementSibling;
         const questionBlock = btn.closest('.question-block');
         const titleInput = questionBlock.querySelector('input[name*="[title]"]');
-        const match = titleInput.name.match(/questions\[(\d+)\]/);
+        const match = titleInput?.name.match(/questions\[(\d+)\]/);
         const uniqueId = match ? match[1] : Date.now();
 
         const div = document.createElement('div');
         div.className = 'option-row';
-        div.style.display = 'flex';
-        div.style.alignItems = 'flex-start';
-        div.style.gap = '10px';
-        div.style.marginBottom = '5px';
-
+        div.style.cssText = 'display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;';
         div.innerHTML = `
             <div style="width: 100%">
                 <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" placeholder="Новый вариант" style="margin-bottom:0">
@@ -140,47 +124,45 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const typeNames = {
-        'single_choice': 'Один вариант',
-        'multiple_choice': 'Несколько вариантов',
-        'dropdown': 'Выпадающий список',
-        'text_input': 'Текстовый ответ',
-        'file_upload': 'Загрузка файла'
+        single_choice: 'Один вариант',
+        multiple_choice: 'Несколько вариантов',
+        dropdown: 'Выпадающий список',
+        text_input: 'Текстовый ответ',
+        file_upload: 'Загрузка файла',
     };
 
     window.createQuestionBlock = function (type, data = null) {
-        const uniqueId = data && data.id ? data.id : Date.now() + Math.floor(Math.random() * 1000);
+        const uniqueId = data?.id ? data.id : Date.now() + Math.floor(Math.random() * 1000);
         const div = document.createElement('div');
         div.className = 'question-block';
 
         const titleVal = data ? data.title : '';
-
+        const imagePath = data ? data.image_path : null;
         let fileStatusText = 'Загрузить изображение';
-        let imagePath = data ? data.image_path : null;
 
         if (imagePath) {
-            const pathParts = imagePath.split('/');
-            let fileNameDisplay = pathParts.pop();
-            if (fileNameDisplay.length > 20) {
-                fileNameDisplay = fileNameDisplay.slice(0, 10) + "..." + fileNameDisplay.slice(-7);
+            let fileName = imagePath.split('/').pop();
+            if (fileName.length > 20) {
+                fileName = fileName.slice(0, 10) + '...' + fileName.slice(-7);
             }
-            fileStatusText = fileNameDisplay;
+            fileStatusText = fileName;
         }
 
-
         const getError = (fieldName) => {
-            const errorKey = Object.keys(serverErrors).find(key => key.includes(`questions.${uniqueId}.${fieldName}`) || (key.startsWith('questions.') && key.endsWith(`.${fieldName}`)));
-            return errorKey ? serverErrors[errorKey][0] : '';
+            const key = Object.keys(serverErrors).find((k) =>
+                k.includes(`questions.${uniqueId}.${fieldName}`) || (k.startsWith('questions.') && k.endsWith(`.${fieldName}`))
+            );
+            return key ? serverErrors[key][0] : '';
         };
 
         const questionTitleError = getError('title');
         const imageError = getError('image');
-
-        const hiddenIdField = (data && data.id) ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">` : '';
+        const hiddenIdField = data?.id ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">` : '';
 
         let html = `
             <div class="question-handle">:::</div>
-            <span class="question-number">Вопрос X</span>
-            <span class="question-type-label">${typeNames[type]}</span>
+            <span class="question-number">Вопрос</span>
+            <span class="question-type-label">${typeNames[type] || type}</span>
             <span class="btn-delete" onclick="this.parentElement.remove(); updateQuestionNumbers(); checkEmptyState();">Удалить</span>
 
             <div class="question-content">
@@ -188,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <label>Заголовок вопроса <span style="color:red">*</span></label>
                 <input type="text" class="q-input validate-me ${questionTitleError ? 'input-error' : ''}"
                        name="questions[${uniqueId}][title]" value="${titleVal}" placeholder="Введите вопрос">
-                <div class="error-msg">${questionTitleError || ''}</div>
+                <div class="error-msg">${questionTitleError}</div>
 
                 <div class="question-setting-group">
                     <label class="file-upload" data-has-image="${imagePath ? 'true' : 'false'}">Изображение к вопросу
@@ -196,7 +178,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <input type="hidden" name="questions[${uniqueId}][image_deleted]" value="0" class="image-delete-flag">
                         <span class="nav-link2">${fileStatusText}</span>
                     </label>
-                    <div class="error-msg">${imageError || ''}</div>
+                    <div class="error-msg">${imageError}</div>
                 </div>
 
                 <input type="hidden" name="questions[${uniqueId}][type]" value="${type}">
@@ -204,131 +186,138 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (['single_choice', 'multiple_choice', 'dropdown'].includes(type)) {
             html += `<label>Варианты ответов:</label><div class="options-container">`;
-            let optionsToLoad = (data && data.options) ? data.options : [];
-            if (optionsToLoad.length === 0) optionsToLoad.push('');
+            const optionsToLoad = data?.options?.length ? data.options : [''];
 
             optionsToLoad.forEach((opt, index) => {
                 const optText = typeof opt === 'object' ? opt.option_text : opt;
                 html += `
                     <div class="option-row" style="display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;">
                         <div style="width: 100%">
-                             <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" value="${optText}" placeholder="Ответ ${index + 1}">
-                             <div class="error-msg"></div>
+                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" value="${optText}" placeholder="Ответ ${index + 1}">
+                            <div class="error-msg"></div>
                         </div>
                         ${index > 0 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>` : ''}
                     </div>`;
             });
 
-            html += `</div>
-             <button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
+            html += `</div><button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
         } else if (type === 'file_upload') {
-            html += `<div style="margin: 15px 0; background: #f9f9f9; padding: 10px; border: 1px dashed #ccc; color: #888;">Разрешены только стандартные форматы.</div>`;
+            html += `<div style="margin: 15px 0; background: var(--input-bg); padding: 10px; border: 1px dashed var(--brand-purple-border); color: var(--text-muted);">Разрешены стандартные форматы (до 2 МБ).</div>`;
         }
 
         html += `
                 <div style="margin-top: 15px;">
                     <label>
-                        <input type="checkbox" name="questions[${uniqueId}][is_required]" value="1" ${(data && data.is_required) ? 'checked' : ''}> Обязательный вопрос
+                        <input type="checkbox" name="questions[${uniqueId}][is_required]" value="1" ${data?.is_required ? 'checked' : ''}> Обязательный вопрос
                     </label>
                 </div>
             </div>
         `;
+
         div.innerHTML = html;
         return div;
     };
 
-
     if (toolsList) {
         new Sortable(toolsList, {
-            group: {name: 'shared', pull: 'clone', put: false}, sort: false, animation: 150, onStart: function (evt) {
-                if (emptyState) emptyState.style.display = 'none';
-            }, onEnd: function (evt) {
-                window.checkEmptyState();
-            },
+            group: { name: 'shared', pull: 'clone', put: false },
+            sort: false,
+            animation: 150,
+            onStart: () => { if (emptyState) emptyState.style.display = 'none'; },
+            onEnd: () => window.checkEmptyState(),
         });
     }
 
-    if (surveyBuilder) {
-        new Sortable(surveyBuilder, {
-            group: 'shared', handle: '.question-handle', animation: 150, onAdd: function (evt) {
-                const item = evt.item;
-                const type = item.getAttribute('data-type');
-                item.replaceWith(window.createQuestionBlock(type));
-                window.updateQuestionNumbers();
-                window.checkEmptyState();
-            }, onUpdate: function () {
-                window.updateQuestionNumbers();
-            }, onRemove: function () {
-                window.checkEmptyState();
-            }
-        });
-    }
+    new Sortable(surveyBuilder, {
+        group: 'shared',
+        handle: '.question-handle',
+        animation: 150,
+        onAdd: (evt) => {
+            const type = evt.item.getAttribute('data-type');
+            evt.item.replaceWith(window.createQuestionBlock(type));
+            window.updateQuestionNumbers();
+        },
+        onUpdate: () => window.updateQuestionNumbers(),
+        onRemove: () => window.checkEmptyState(),
+    });
 
-    document.addEventListener('click', function (e) {
-        const fileUploadLabel = e.target.closest('.file-upload');
-        if (!fileUploadLabel) return;
-        const fileInput = fileUploadLabel.querySelector('input[type="file"]');
-        const span = fileUploadLabel.querySelector('span');
-        const deleteFlag = fileUploadLabel.querySelector('.image-delete-flag');
-        const hasExistingImage = fileUploadLabel.dataset.hasImage === 'true';
+    document.addEventListener('click', (e) => {
+        const label = e.target.closest('.file-upload');
+        if (!label) return;
+
+        const fileInput = label.querySelector('input[type="file"]');
+        const span = label.querySelector('span');
+        const deleteFlag = label.querySelector('.image-delete-flag');
+        const hasExistingImage = label.dataset.hasImage === 'true';
 
         if (hasExistingImage && fileInput.files.length === 0) {
             e.preventDefault();
             if (deleteFlag) deleteFlag.value = '1';
             span.textContent = 'Удалено (нажмите для загрузки)';
-            fileUploadLabel.dataset.hasImage = 'false';
+            label.dataset.hasImage = 'false';
             return;
         }
         if (fileInput.files.length > 0) {
+            e.preventDefault();
             fileInput.value = '';
             span.textContent = 'Загрузить изображение';
-            e.preventDefault();
             return;
         }
-        if (deleteFlag && deleteFlag.value === '1') {
+        if (deleteFlag?.value === '1') {
             deleteFlag.value = '0';
-            if (span.textContent.includes('Удалено')) span.textContent = 'Загрузить изображение';
-        }
-    });
-
-    document.addEventListener('change', function (e) {
-        if (e.target.classList.contains('question-image-input')) {
-            const fileInput = e.target;
-            const file = fileInput.files[0];
-            const container = fileInput.closest('.question-setting-group');
-            const errorDiv = container.querySelector('.error-msg');
-
-            fileInput.classList.remove('input-error');
-            if (errorDiv) errorDiv.innerText = '';
-
-            if (!file) return;
-
-            const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml'];
-            if (!allowedTypes.includes(file.type)) {
-                fileInput.classList.add('input-error');
-                if (errorDiv) errorDiv.innerText = 'Файл должен быть изображением.';
-                fileInput.value = '';
-                return;
+            if (span.textContent.includes('Удалено')) {
+                span.textContent = 'Загрузить изображение';
             }
-
-            const label = fileInput.closest('.file-upload');
-            const span = label.querySelector('span');
-            let name = file.name;
-            if (name.length > 20) name = name.slice(0, 10) + "..." + name.slice(-7);
-            span.textContent = name;
-
-            const deleteFlag = label.querySelector('.image-delete-flag');
-            if (deleteFlag) deleteFlag.value = '0';
-            label.dataset.hasImage = 'false';
         }
     });
+
+    document.addEventListener('change', (e) => {
+        if (!e.target.classList.contains('question-image-input')) return;
+
+        const fileInput = e.target;
+        const file = fileInput.files[0];
+        const container = fileInput.closest('.question-setting-group');
+        const errorDiv = container?.querySelector('.error-msg');
+
+        fileInput.classList.remove('input-error');
+        if (errorDiv) errorDiv.innerText = '';
+        if (!file) return;
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml'];
+        if (!allowedTypes.includes(file.type)) {
+            fileInput.classList.add('input-error');
+            if (errorDiv) errorDiv.innerText = 'Файл должен быть изображением.';
+            fileInput.value = '';
+            return;
+        }
+
+        const label = fileInput.closest('.file-upload');
+        const span = label.querySelector('span');
+        let name = file.name;
+        if (name.length > 20) name = name.slice(0, 10) + '...' + name.slice(-7);
+        span.textContent = name;
+
+        const deleteFlag = label.querySelector('.image-delete-flag');
+        if (deleteFlag) deleteFlag.value = '0';
+        label.dataset.hasImage = 'false';
+    });
+
+    function showError(input, message) {
+        input.classList.add('input-error');
+        const errorDiv =
+            input.parentElement?.querySelector('.error-msg') ||
+            (input.nextElementSibling?.classList.contains('error-msg') ? input.nextElementSibling : null) ||
+            input.closest('.setting-group, .question-content')?.querySelector('.error-msg');
+
+        if (errorDiv) errorDiv.innerText = message;
+    }
 
     if (surveyForm) {
-        surveyForm.addEventListener('submit', function (event) {
+        surveyForm.addEventListener('submit', (event) => {
             let isValid = true;
 
-            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
-            document.querySelectorAll('.error-msg').forEach(el => el.innerText = '');
+            document.querySelectorAll('.input-error').forEach((el) => el.classList.remove('input-error'));
+            document.querySelectorAll('.error-msg').forEach((el) => { el.innerText = ''; });
 
             const titleInput = document.querySelector('input[name="title"]');
             if (titleInput && !titleInput.value.trim()) {
@@ -336,19 +325,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 isValid = false;
             }
 
-            const currentNow = getNowForInput();
-
             if (startDateInput) {
-                startDateInput.min = currentNow;
-                if (startDateInput.value && startDateInput.value < currentNow) {
-                    startDateInput.value = '';
-                }
-                if (startDateInput.value && startDateInput.value < ekbMinDate) {
-                    showError(startDateInput, 'Дата начала опроса не может быть в прошлом (до ' + ekbMinDate.split('T')[0] + ').');
-                    isValid = false;
-                }
                 if (!startDateInput.value.trim()) {
                     showError(startDateInput, 'Укажите дату начала.');
+                    isValid = false;
+                } else if (!config.isEdit && config.ekbMinDate && startDateInput.value < config.ekbMinDate) {
+                    showError(startDateInput, 'Дата начала опроса не может быть в прошлом.');
                     isValid = false;
                 }
             }
@@ -358,16 +340,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 isValid = false;
             }
 
-            const questions = document.querySelectorAll('.question-block');
+            const questions = surveyBuilder.querySelectorAll('.question-block');
             const dropZoneError = document.querySelector('.canvas-area .error-msg');
-
             if (questions.length === 0) {
                 surveyBuilder.classList.add('input-error');
                 if (dropZoneError) dropZoneError.innerText = 'Добавьте хотя бы один вопрос.';
                 isValid = false;
             }
 
-            document.querySelectorAll('.validate-me').forEach(input => {
+            document.querySelectorAll('.validate-me').forEach((input) => {
                 if (!input.value.trim()) {
                     showError(input, 'Заполните это поле');
                     isValid = false;
@@ -376,181 +357,155 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!isValid) {
                 event.preventDefault();
-                const firstError = document.querySelector('.input-error');
-                if (firstError) firstError.scrollIntoView({behavior: "smooth", block: "center"});
+                document.querySelector('.input-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         });
     }
 
-    function showError(input, message) {
-        input.classList.add('input-error');
-        let errorDiv = null;
-        if (input.parentElement && input.parentElement.querySelector('.error-msg')) {
-            errorDiv = input.parentElement.querySelector('.error-msg');
-        } else if (input.nextElementSibling && input.nextElementSibling.classList.contains('error-msg')) {
-            errorDiv = input.nextElementSibling;
-        } else {
-            const parent = input.closest('.setting-group') || input.closest('.question-content');
-            if (parent) {
-                errorDiv = parent.querySelector('.error-msg');
-            }
-        }
-        if (errorDiv) {
-            errorDiv.innerText = message;
-        }
-    }
-
-    if (config.savedQuestions && config.savedQuestions.length > 0) {
+    if (config.savedQuestions?.length) {
         if (emptyState) emptyState.style.display = 'none';
-        config.savedQuestions.forEach(q => {
-            const block = window.createQuestionBlock(q.type, q);
-            surveyBuilder.appendChild(block);
+        config.savedQuestions.forEach((q) => {
+            surveyBuilder.appendChild(window.createQuestionBlock(q.type, q));
         });
         window.updateQuestionNumbers();
-        window.checkEmptyState();
     }
-});
+}
 
-
-document.addEventListener('DOMContentLoaded', function () {
-    const resultsContainer = document.querySelector('.results-container');
-    if (!resultsContainer) return;
+function initResultsCharts() {
+    if (!document.querySelector('.results-container')) return;
 
     Chart.register(ChartDataLabels);
 
-    const resultsConfig = window.resultsConfig || {
-        chartsData: {}, stats: {}
-    };
-    const chartsData = resultsConfig.chartsData;
-    const stats = resultsConfig.stats;
-
+    const { chartsData = {}, stats = {} } = window.resultsConfig || {};
     const chartInstances = {};
 
     const ctxPeak = document.getElementById('peakChart');
     if (ctxPeak && stats.peak_dates) {
         new Chart(ctxPeak, {
-            type: 'line', data: {
-                labels: stats.peak_dates || [], datasets: [{
+            type: 'line',
+            data: {
+                labels: stats.peak_dates,
+                datasets: [{
                     label: 'Прохождения',
                     data: stats.peak_counts || [],
                     borderColor: '#966EBD',
-                    backgroundColor: 'rgba(150, 110, 189, 0.1)',
+                    backgroundColor: 'rgba(150, 110, 189, 0.12)',
                     fill: true,
-                    tension: 0.4
-                }]
-            }, options: {
-                responsive: true, maintainAspectRatio: false, scales: {
-                    y: {
-                        beginAtZero: true, ticks: {stepSize: 1, precision: 0}
-                    }
-                }, plugins: {
-                    datalabels: {display: false}
-                }
-            }
+                    tension: 0.4,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+                },
+                plugins: { datalabels: { display: false } },
+            },
         });
     }
 
+    const palette = [
+        '#966EBD', '#FFC26D', '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2',
+        '#9A73C0', '#FFBE5F', '#FFC978', '#F5B85E', '#FFD084', '#FFB957',
+    ];
+
     function createQuestionChart(canvasId, type, qId) {
         const canvas = document.getElementById(canvasId);
-        if (!canvas) return;
-
-        const ctx = canvas.getContext('2d');
         const data = chartsData[qId];
-        if (!data) return;
+        if (!canvas || !data) return;
 
-        if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
-
-        const backgroundColors = ['#966EBD', '#FFC26D',
-
-            '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2', '#9A73C0',
-
-            '#FFBE5F', '#FFC978', '#F5B85E', '#FFD084', '#FFB957'];
+        if (chartInstances[canvasId]) {
+            chartInstances[canvasId].destroy();
+        }
 
         const cfg = {
-            type: type, data: {
-                labels: data.labels, datasets: [{
-                    label: 'Ответы', data: data.data, backgroundColor: backgroundColors,
-                }]
-            }, options: {
-                responsive: true, maintainAspectRatio: false, plugins: {
-                    datalabels: {display: false}, tooltip: {
+            type,
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Ответы',
+                    data: data.data,
+                    backgroundColor: palette,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    datalabels: { display: false },
+                    tooltip: {
                         callbacks: {
-                            label: function (context) {
-                                let value = context.raw;
-                                let percent = chartsData[qId].percent[context.dataIndex];
-                                return context.label + ": " + value + " (" + percent + "%)";
-                            }
-                        }
-                    }
-                }, scales: {},
-            }
+                            label: (context) => `${context.label}: ${context.raw} (${data.percent[context.dataIndex]}%)`,
+                        },
+                    },
+                },
+                scales: {},
+            },
         };
 
         if (type === 'bar') {
             cfg.options.indexAxis = 'y';
             cfg.options.scales = {
                 x: {
-                    beginAtZero: true, ticks: {
-                        stepSize: 1, callback: function (value) {
-                            if (Number.isInteger(value)) return value;
-                            return null;
-                        }
-                    }
-                }, y: {grid: {display: false}}
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        callback: (value) => (Number.isInteger(value) ? value : null),
+                    },
+                },
+                y: { grid: { display: false } },
             };
-            cfg.options.layout = {padding: {right: 42}};
+            cfg.options.layout = { padding: { right: 42 } };
             cfg.options.plugins.datalabels = {
-                anchor: 'end', align: 'right', clamp: true, clip: false, formatter: function (value, ctx) {
-                    let percent = chartsData[qId].percent[ctx.dataIndex];
-                    return percent + "%";
-                }, color: '#404040'
+                anchor: 'end',
+                align: 'right',
+                clamp: true,
+                clip: false,
+                formatter: (_value, ctx) => `${data.percent[ctx.dataIndex]}%`,
+                color: '#7B4FA6',
+            };
+        } else if (type === 'pie' || type === 'doughnut') {
+            cfg.options.plugins.datalabels = {
+                formatter: (_value, ctx) => {
+                    const percent = data.percent[ctx.dataIndex];
+                    return percent > 5 ? `${percent}%` : '';
+                },
+                color: '#fff',
+                textShadowBlur: 2,
+                textShadowColor: 'rgba(0,0,0,0.5)',
+                font: { weight: 'bold' },
             };
         }
 
-        if (type === 'pie' || type === 'doughnut') {
-            cfg.options.scales = {};
-            cfg.options.plugins.datalabels = {
-                formatter: (value, ctx) => {
-                    let percent = chartsData[qId].percent[ctx.dataIndex];
-                    return percent > 5 ? percent + '%' : '';
-                }, color: '#fff', textShadowBlur: 2, textShadowColor: 'rgba(0,0,0,0.5)', font: {weight: 'bold'}
-            };
-        }
-
-        chartInstances[canvasId] = new Chart(ctx, cfg);
+        chartInstances[canvasId] = new Chart(canvas.getContext('2d'), cfg);
     }
 
-    window.updateChartType = function (canvasId, newType, qId) {
-        createQuestionChart(canvasId, newType, qId);
-    };
+    window.updateChartType = (canvasId, newType, qId) => createQuestionChart(canvasId, newType, qId);
 
-    for (const [qId, data] of Object.entries(chartsData)) {
+    Object.keys(chartsData).forEach((qId) => {
         createQuestionChart('chart-' + qId, 'bar', qId);
-    }
-});
-
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.js-get-link').forEach(button => {
-        button.onclick = function (e) {
-            e.preventDefault();
-            const surveyId = this.getAttribute('data-id');
-
-            fetch(`/surveys/${surveyId}/get-link`)
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Server response not ok');
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.link) {
-                        prompt("Скопируйте ссылку на опрос:", data.link);
-                    }
-                })
-                .catch(error => {
-                    console.error('Ошибка fetch:', error);
-                    alert("Не удалось получить ссылку. Проверьте соединение или права доступа.");
-                });
-        };
     });
-});
+}
+
+function initCopyLinkButtons() {
+    document.querySelectorAll('.js-get-link').forEach((button) => {
+        button.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const surveyId = button.getAttribute('data-id');
+
+            try {
+                const response = await fetch(`/surveys/${surveyId}/get-link`);
+                if (!response.ok) throw new Error('Server response not ok');
+
+                const data = await response.json();
+                if (data.link) {
+                    prompt('Скопируйте ссылку на опрос:', data.link);
+                }
+            } catch (error) {
+                console.error('Ошибка получения ссылки:', error);
+                alert('Не удалось получить ссылку. Проверьте соединение или права доступа.');
+            }
+        });
+    });
+}

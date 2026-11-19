@@ -1,25 +1,21 @@
 <x-app-layout>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
     @php
         $isEdit = isset($survey) && $survey !== null;
-        $formAction = $isEdit ? route('surveys.update', $survey->id) : route('surveys.store');
+        $formAction = $isEdit ? route('surveys.update', $survey) : route('surveys.store');
 
-        $ekbTimezone = 'Asia/Yekaterinburg';
-        $ekbToday = \Carbon\Carbon::now($ekbTimezone)->startOfDay();
+        $ekbToday = \Carbon\Carbon::now(config('app.timezone'))->startOfDay();
         $ekbMinDateFormatted = $ekbToday->format('Y-m-d\TH:i');
 
         $savedQuestions = old('questions');
         if (!$savedQuestions && $isEdit) {
-            $savedQuestions = $survey->questions->map(function ($q) {
-                return [
-                    'id' => $q->id,
-                    'title' => $q->title,
-                    'type' => $q->type,
-                    'is_required' => $q->is_required,
-                    'image_path' => $q->image_path ? asset('storage/' . $q->image_path) : null,
-                    'options' => $q->options->pluck('option_text')->toArray(),
-                ];
-            })->toArray();
+            $savedQuestions = $survey->questions->map(fn ($q) => [
+                'id' => $q->id,
+                'title' => $q->title,
+                'type' => $q->type,
+                'is_required' => $q->is_required,
+                'image_path' => $q->image_path ? asset('storage/' . $q->image_path) : null,
+                'options' => $q->options->pluck('option_text')->toArray(),
+            ])->toArray();
         }
     @endphp
 
@@ -29,7 +25,6 @@
             @method('PUT')
         @endif
 
-        <!-- Верхняя шапка конструктора как на референсе -->
         <div class="builder-header-bar">
             <div class="builder-header-title">
                 <h1>{{ $isEdit ? 'Редактирование: ' . $survey->title : 'Создание нового опроса' }}</h1>
@@ -44,7 +39,6 @@
         </div>
 
         <div class="builder-container">
-            <!-- Левая панель инструментов -->
             <div class="sidebar-left">
                 <div class="sidebar-left-content">
                     <h3>Добавить вопрос</h3>
@@ -59,7 +53,6 @@
                 </div>
             </div>
 
-            <!-- Центральный холст вопросов -->
             <div class="canvas-area">
                 <div id="survey-builder" class="drop-zone @error('questions') input-error @enderror">
                     <div class="empty-state">Перетащите блоки вопросов сюда</div>
@@ -70,7 +63,6 @@
                 </div>
             </div>
 
-            <!-- Правая панель настроек опроса -->
             <div class="sidebar-right">
                 <h3>Параметры опроса</h3>
                 <p class="hint" style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 16px;">
@@ -90,9 +82,9 @@
                     <label>Режим доступа</label>
                     <select name="access_type">
                         @php $type = old('access_type', $isEdit ? $survey->access_type : 'public'); @endphp
-                        <option value="public" {{ $type == 'public' ? 'selected' : '' }}>Публичный (любой пользователь)</option>
-                        <option value="registered" {{ $type == 'registered' ? 'selected' : '' }}>Только зарегистрированные</option>
-                        <option value="link" {{ $type == 'link' ? 'selected' : '' }}>Доступ только по прямой ссылке</option>
+                        <option value="public" {{ $type === 'public' ? 'selected' : '' }}>Публичный (любой пользователь)</option>
+                        <option value="registered" {{ $type === 'registered' ? 'selected' : '' }}>Только зарегистрированные</option>
+                        <option value="link" {{ $type === 'link' ? 'selected' : '' }}>Доступ только по прямой ссылке</option>
                     </select>
                 </div>
 
@@ -101,7 +93,7 @@
                     <input type="datetime-local" name="start_date" id="start_date"
                            class="@error('start_date') input-error @enderror"
                            value="{{ old('start_date', $isEdit && $survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '') }}"
-                           min="{{ $ekbMinDateFormatted }}">
+                           @if(!$isEdit) min="{{ $ekbMinDateFormatted }}" @endif>
                     <div class="error-msg">@error('start_date') {{ $message }} @enderror</div>
                 </div>
 
@@ -130,6 +122,7 @@
 
     <script>
         window.surveyConfig = {
+            isEdit: @json($isEdit),
             errors: @json($errors->getMessages()),
             ekbMinDate: @json($ekbMinDateFormatted),
             savedQuestions: @json($savedQuestions ?? [])

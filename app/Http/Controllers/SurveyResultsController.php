@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exports\SurveyFullExport;
+use App\Exports\SurveySummarySheet;
+use App\Models\QuestionAnswer;
+use App\Models\Survey;
+use App\Services\SurveyStatsService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class SurveyResultsController extends Controller
+{
+    public function show(Survey $survey, SurveyStatsService $statsService): View
+    {
+        $user = Auth::user();
+        $isCreator = Auth::id() === $survey->user_id;
+        $canManage = $survey->canBeManagedBy($user);
+
+        if (!$canManage && !in_array($survey->access_type, ['public', 'registered'], true)) {
+            abort(403, 'Нет доступа к результатам опроса.');
+        }
+
+        $survey->load(['user', 'questions.options', 'questions.answers.surveyEntry.user']);
+
+        $stats = $canManage ? $statsService->buildSurveyAnalytics($survey) : [];
+        $chartsData = $statsService->buildChartsData($survey);
+
+        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator'));
+    }
+
+    public function export(Survey $survey, string $format): BinaryFileResponse|JsonResponse|RedirectResponse|\Illuminate\Http\Response
+    {
+        abort_unless($survey->canBeManagedBy(Auth::user()), 403);
+
+        $fileName = 'results_survey_' . $survey->id;
+
+        return match ($format) {
+            'csv', 'xlsx' => Excel::download(new SurveyFullExport($survey->id), "{$fileName}.{$format}"),
+            'pdf' => Pdf::loadView('surveys.export_pdf', [
+                'survey' => $survey,
+                'summaryData' => (new SurveySummarySheet($survey->id))->collection(),
+            ])->download("{$fileName}.pdf"),
+            'json' => response()->json($survey->load('questions.answers')),
+            default => redirect()->back(),
+        };
+    }
+
+    public function downloadAnswer(QuestionAnswer $answer): StreamedResponse
+    {
+        $answer->load('question.survey');
+
+        abort_unless($answer->question->survey->canBeManagedBy(Auth::user()), 403);
+
+        $disk = Storage::disk('public');
+        abort_unless($answer->value && $disk->exists($answer->value), 404, 'Файл не найден.');
+
+        return $disk->download($answer->value);
+    }
+}
