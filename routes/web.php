@@ -30,7 +30,6 @@ Route::middleware('auth')->group(function () {
     // Просмотр своих ответов, результаты, файлы и экспорт
     Route::get('/surveys/entries/{entry}', [SurveyResponseController::class, 'showEntry'])->name('surveys.entry');
     Route::get('/surveys/download/{answer}', [SurveyResultsController::class, 'downloadAnswer'])->name('surveys.download');
-    Route::get('/surveys/{survey}/results', [SurveyResultsController::class, 'show'])->name('surveys.results');
     Route::get('/surveys/{survey}/export/{format}', [SurveyResultsController::class, 'export'])->name('surveys.export');
 
     // ИИ-отчет
@@ -41,6 +40,7 @@ Route::middleware('auth')->group(function () {
 // Каталог и прохождение опросов
 Route::get('/surveys', [SurveyController::class, 'index'])->name('surveys.index');
 Route::get('/surveys/{survey}', [SurveyResponseController::class, 'show'])->name('surveys.show');
+Route::get('/surveys/{survey}/results', [SurveyResultsController::class, 'show'])->name('surveys.results');
 Route::post('/surveys/{survey}', [SurveyResponseController::class, 'store'])->name('surveys.store_answer');
 
 // Админ-панель

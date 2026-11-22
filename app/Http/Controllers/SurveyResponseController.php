@@ -10,13 +10,24 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SurveyResponseController extends Controller
 {
     public function show(Survey $survey, Request $request): View|RedirectResponse
     {
-        $this->ensureSurveyIsOpen($survey);
+        $user = Auth::user();
+        $isCreator = $user !== null && $user->id === $survey->user_id;
+        $isAdminPreview = $user !== null && $user->is_admin && $request->boolean('preview');
+        $isPreview = $isCreator || $isAdminPreview;
+
+        if ($isPreview) {
+            $survey->load('questions.options', 'user');
+            return view('surveys.show', compact('survey', 'isPreview'));
+        }
+
+        $this->ensureSurveyIsOpen($survey, false);
 
         if (Auth::check()) {
             if (Auth::id() === $survey->user_id) {
@@ -45,12 +56,19 @@ class SurveyResponseController extends Controller
 
         session(['survey_start_' . $survey->id => now()->toIso8601String()]);
 
-        return view('surveys.show', compact('survey'));
+        return view('surveys.show', [
+            'survey' => $survey,
+            'isPreview' => false,
+        ]);
     }
 
     public function store(Request $request, Survey $survey): RedirectResponse
     {
-        $this->ensureSurveyIsOpen($survey);
+        if ($request->boolean('preview')) {
+            abort(403, 'Отправка ответов в режиме предпросмотра запрещена.');
+        }
+
+        $this->ensureSurveyIsOpen($survey, true);
 
         if (Auth::check()) {
             if (Auth::id() === $survey->user_id) {
@@ -68,7 +86,7 @@ class SurveyResponseController extends Controller
             abort(403, 'Вы уже проходили этот опрос.');
         }
 
-        $survey->load('questions');
+        $survey->load('questions.options');
         $this->validateAnswers($request, $survey);
 
         $duration = 0;
@@ -130,7 +148,11 @@ class SurveyResponseController extends Controller
         });
 
         if (Auth::check()) {
-            return redirect()->route('surveys.entry', $entry)
+            $params = ['entry' => $entry->id];
+            if ($request->has('from_profile')) {
+                $params['from_profile'] = $request->input('from_profile');
+            }
+            return redirect()->route('surveys.entry', $params)
                 ->with('success', 'Ответы сохранены!');
         }
 
@@ -141,7 +163,7 @@ class SurveyResponseController extends Controller
         $response->withCookie(cookie($cookieName, '1', 525600));
 
         $completed = json_decode((string) $request->cookie('completed_surveys', '[]'), true);
-        $completed = is_array($completed) ? $completed : [];
+        $completed = is_array($completed) ? array_map('intval', $completed) : [];
         if (!in_array($survey->id, $completed, true)) {
             $completed[] = $survey->id;
             $response->withCookie(cookie()->make('completed_surveys', json_encode($completed), 525600));
@@ -160,14 +182,19 @@ class SurveyResponseController extends Controller
         return view('surveys.entry', compact('entry'));
     }
 
-    private function ensureSurveyIsOpen(Survey $survey): void
+    private function ensureSurveyIsOpen(Survey $survey, bool $forSubmission = false): void
     {
-        if ($survey->is_blocked && !Auth::user()?->is_admin) {
-            abort(403, 'Этот опрос заблокирован администратором.');
+        if ($survey->is_blocked) {
+            if ($forSubmission) {
+                abort(403, 'Этот опрос заблокирован администратором.');
+            }
+            if (!Auth::user()?->is_admin) {
+                abort(403, 'Этот опрос заблокирован администратором.');
+            }
         }
 
         if ($survey->start_date && $survey->start_date->isFuture() && Auth::id() !== $survey->user_id) {
-            abort(403, 'Этот опрос еще не начался. Дата начала: ' . $survey->start_date->format('d.m.Y'));
+            abort(403, 'Этот опрос еще не начался. Дата начала: ' . $survey->start_date->format('d.m.Y H:i'));
         }
 
         if (!$survey->is_infinite && $survey->end_date && $survey->end_date->isPast()) {
@@ -194,14 +221,21 @@ class SurveyResponseController extends Controller
 
             if ($question->type === 'file_upload') {
                 $fieldRules[] = 'file';
+                $fieldRules[] = 'mimes:pdf,doc,docx,xls,xlsx,csv,txt,png,jpg,jpeg,gif,webp,zip';
                 $fieldRules[] = 'max:2048';
+                $messages["{$field}.mimes"] = 'Разрешены только следующие форматы: pdf, doc, docx, xls, xlsx, csv, txt, png, jpg, jpeg, gif, webp, zip.';
                 $messages["{$field}.max"] = 'Размер файла не должен превышать 2 МБ.';
             } elseif ($question->type === 'text_input') {
                 $fieldRules[] = 'string';
                 $fieldRules[] = 'max:5000';
                 $messages["{$field}.max"] = 'Текстовый ответ не должен превышать 5000 символов.';
+            } elseif (in_array($question->type, ['single_choice', 'dropdown'], true)) {
+                $optionIds = $question->options->pluck('id')->map(fn ($id) => (string) $id)->all();
+                $fieldRules[] = Rule::in($optionIds);
             } elseif ($question->type === 'multiple_choice') {
                 $fieldRules[] = 'array';
+                $optionIds = $question->options->pluck('id')->map(fn ($id) => (string) $id)->all();
+                $rules["{$field}.*"] = ['string', Rule::in($optionIds)];
             }
 
             $rules[$field] = $fieldRules;

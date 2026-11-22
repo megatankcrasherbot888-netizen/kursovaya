@@ -1,7 +1,13 @@
 <x-app-layout>
     <div class="question-container">
         @php
-            $backUrl = request('from_profile') ? route('user.profile', $survey->user) : route('surveys.index');
+            $isPreview = $isPreview ?? false;
+            $backUrl = match (true) {
+                request('from') === 'admin' => route('admin.surveys'),
+                request('from') === 'my' => route('surveys.index', ['my' => 1]),
+                (bool) request('from_profile') => route('user.profile', $survey->user),
+                default => route('surveys.index'),
+            };
         @endphp
 
         <div class="builder-header-bar" style="margin-bottom: 4px;">
@@ -21,10 +27,24 @@
             <a href="{{ $backUrl }}" class="nav-link2">← Назад</a>
         </div>
 
-        <form method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" enctype="multipart/form-data" novalidate
+        @if($isPreview)
+            <div class="warning-message" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div style="flex: 1; min-width: 250px;">
+                    <strong>Режим предпросмотра.</strong> Вы видите опрос так, как его видят респонденты. Отправка ответов отключена, просмотры не учитываются.
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1" style="font-size: 0.85rem; padding: 6px 14px;">Редактировать</a>
+                    <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2" style="font-size: 0.85rem; padding: 6px 14px;">Результаты</a>
+                </div>
+            </div>
+        @endif
+
+        <form @if(!$isPreview) method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" @else onsubmit="return false;" @endif enctype="multipart/form-data" novalidate
               style="display: flex; flex-direction: column; gap: 20px;">
-            @csrf
-            <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
+            @if(!$isPreview)
+                @csrf
+                <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
+            @endif
 
             @foreach($survey->questions as $question)
                 <div class="question-card">
@@ -115,11 +135,13 @@
                 </div>
             @endforeach
 
-            <div style="display: flex; justify-content: flex-end;">
-                <button type="submit" class="nav-link1" style="padding: 14px 32px; font-size: 1rem;">
-                    Завершить и отправить ответы
-                </button>
-            </div>
+            @if(!$isPreview)
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="submit" class="nav-link1" style="padding: 14px 32px; font-size: 1rem;">
+                        Завершить и отправить ответы
+                    </button>
+                </div>
+            @endif
         </form>
     </div>
 </x-app-layout>

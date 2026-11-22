@@ -18,7 +18,7 @@
         </div>
 
         @if (session('success'))
-            <div class="survey-card" style="padding: 16px 22px; border-color: var(--brand-purple); background: rgba(150, 110, 189, 0.16); color: var(--brand-purple-deep); font-weight: 600;">
+            <div class="status-message">
                 {{ session('success') }}
             </div>
         @endif
@@ -91,8 +91,6 @@
             </table>
         </div>
 
-        <div class="pagination-wrapper">
-            {{ $users->links() }}
-        </div>
+        @include('partials.pagination', ['items' => $users])
     </div>
 </x-app-layout>

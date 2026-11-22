@@ -7,16 +7,22 @@
         $ekbMinDateFormatted = $ekbToday->format('Y-m-d\TH:i');
 
         $savedQuestions = old('questions');
-        if (!$savedQuestions && $isEdit) {
+        if ($savedQuestions) {
+            $savedQuestions = collect($savedQuestions)->values()->all();
+        } elseif ($isEdit) {
             $savedQuestions = $survey->questions->map(fn ($q) => [
                 'id' => $q->id,
                 'title' => $q->title,
                 'type' => $q->type,
                 'is_required' => $q->is_required,
                 'image_path' => $q->image_path ? asset('storage/' . $q->image_path) : null,
-                'options' => $q->options->pluck('option_text')->toArray(),
-            ])->toArray();
+                'options' => $q->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->option_text])->values()->all(),
+            ])->values()->all();
         }
+
+        $defaultStartDate = $isEdit
+            ? ($survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '')
+            : \Carbon\Carbon::now(config('app.timezone'))->format('Y-m-d\TH:i');
     @endphp
 
     <form id="survey-form" method="POST" action="{{ $formAction }}" enctype="multipart/form-data" novalidate>
@@ -92,7 +98,7 @@
                     <label>Дата и время начала</label>
                     <input type="datetime-local" name="start_date" id="start_date"
                            class="@error('start_date') input-error @enderror"
-                           value="{{ old('start_date', $isEdit && $survey->start_date ? $survey->start_date->format('Y-m-d\TH:i') : '') }}"
+                           value="{{ old('start_date', $defaultStartDate) }}"
                            @if(!$isEdit) min="{{ $ekbMinDateFormatted }}" @endif>
                     <div class="error-msg">@error('start_date') {{ $message }} @enderror</div>
                 </div>

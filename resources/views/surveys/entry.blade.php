@@ -8,14 +8,26 @@
             }
         @endphp
 
-        <a href="{{ $backUrl }}" class="nav-link2">Назад</a>
+        @if(session('success'))
+            <div class="status-message" style="margin-bottom: 20px;">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('warning'))
+            <div class="warning-message" style="margin-bottom: 20px;">
+                {{ session('warning') }}
+            </div>
+        @endif
+
+        <a href="{{ $backUrl }}" class="nav-link2" style="width: fit-content;">Назад</a>
         <div class="question-card">
             <h1 class="answer-text">Ваши ответы</h1>
             <p class="answer-text">Опрос: {{ $entry->survey->title }}</p>
             <p class="answer-text">
                 Создатель опроса:
                 <a href="{{ route('user.profile', $entry->survey->user) }}"
-                   style="font-weight: bold; color: {{ $entry->survey->user->is_admin ? '#966EBD' : '#333' }};">
+                   style="font-weight: bold; color: {{ $entry->survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
                     {{ $entry->survey->user->name }}
                 </a>
             </p>
@@ -34,7 +46,7 @@
 
                         @if($answers->first()->question->type === 'file_upload')
                             @foreach($answers as $answer)
-                                <div class="answer-text">Файл загружен: {{ $answer->value }}</div>
+                                <div class="answer-text">Файл загружен: {{ basename($answer->value) }}</div>
                             @endforeach
 
                         @elseif($answers->first()->question->type === 'multiple_choice')
@@ -58,7 +70,7 @@
 
         </div>
 
-        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1">
+        <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1" style="width: fit-content;">
             Посмотреть общую статистику
         </a>
 

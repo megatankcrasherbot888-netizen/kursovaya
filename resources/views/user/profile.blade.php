@@ -45,7 +45,7 @@
                     <div class="survey-header">
                         <div>
                             <h3>
-                                <a href="{{ route('surveys.show', ['survey' => $survey, 'from_profile' => 1]) }}">
+                                <a href="{{ $isOwner ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) : route('surveys.show', ['survey' => $survey, 'from_profile' => 1]) }}">
                                     {{ $survey->title }}
                                 </a>
                             </h3>
@@ -71,8 +71,16 @@
                     <div class="survey-actions">
                         <div>
                             @if($isOwner)
+                                <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) }}" class="nav-link2">
+                                    Предпросмотр
+                                </a>
+
                                 <a href="{{ route('surveys.results', ['survey' => $survey, 'from' => 'my']) }}" class="nav-link1">
                                     Результаты
+                                </a>
+
+                                <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link2">
+                                    Редактировать
                                 </a>
 
                                 <form action="{{ route('surveys.destroy', $survey) }}" method="POST" style="display: inline-block;">
@@ -90,7 +98,7 @@
                         </div>
 
                         <span class="survey-date">
-                            {{ \Carbon\Carbon::parse($survey->start_date)->locale('ru')->isoFormat('D MMMM YYYY') }}
+                            {{ ($survey->start_date ?? $survey->created_at)->locale('ru')->isoFormat('D MMMM YYYY') }}
                         </span>
                     </div>
                 </div>

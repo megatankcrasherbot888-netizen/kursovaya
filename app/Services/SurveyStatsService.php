@@ -55,7 +55,7 @@ class SurveyStatsService
         $totalViews = (int) $survey->views;
 
         $completionRate = $totalViews > 0
-            ? round(($totalEntries / $totalViews) * 100, 1) . '%'
+            ? min(100, round(($totalEntries / $totalViews) * 100, 1)) . '%'
             : '0%';
 
         $rawActivity = $survey->entries()
@@ -73,6 +73,9 @@ class SurveyStatsService
         $periodEnd = Carbon::now()->endOfDay();
         if ($latestEntryDate->greaterThan($periodEnd)) {
             $periodEnd = $latestEntryDate;
+        }
+        if ($startDate->greaterThan($periodEnd)) {
+            $periodEnd = $startDate->copy()->endOfDay();
         }
 
         $period = CarbonPeriod::create($startDate, '1 day', $periodEnd);
@@ -95,6 +98,13 @@ class SurveyStatsService
 
         $avgSeconds = $survey->entries()->avg('duration');
 
+        $avgTimeFormatted = '00:00';
+        if ($avgSeconds) {
+            $avgTimeFormatted = $avgSeconds >= 3600
+                ? gmdate('H:i:s', (int) $avgSeconds)
+                : gmdate('i:s', (int) $avgSeconds);
+        }
+
         return [
             'total_entries' => $totalEntries,
             'completion_rate' => $completionRate,
@@ -103,7 +113,7 @@ class SurveyStatsService
             'activity_data' => array_column($activity, 'count'),
             'peak_dates' => $peakDates,
             'peak_counts' => $peakCounts,
-            'avg_time' => $avgSeconds ? gmdate('i:s', (int) $avgSeconds) : '00:00',
+            'avg_time' => $avgTimeFormatted,
         ];
     }
 

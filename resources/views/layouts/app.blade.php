@@ -41,6 +41,7 @@
             html.removeAttribute('data-theme');
         }
         localStorage.setItem('surveyhub_theme', nextTheme);
+        window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: nextTheme } }));
     };
 </script>
 </body>

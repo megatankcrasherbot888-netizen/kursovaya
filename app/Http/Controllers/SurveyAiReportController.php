@@ -13,18 +13,33 @@ class SurveyAiReportController extends Controller
     {
         abort_unless($survey->canBeManagedBy(Auth::user()), 403, 'Нет прав доступа к ИИ-отчету.');
 
-        if ($survey->isReportPending()) {
+        if ($survey->isReportPending() && $survey->updated_at && $survey->updated_at->gt(now()->subMinutes(3))) {
             return response()->json([
                 'status' => 'pending',
                 'message' => 'Отчет уже находится в процессе генерации.',
             ]);
         }
 
+        $survey->update([
+            'ai_report_status' => 'pending',
+            'ai_report_error' => null,
+        ]);
+
         GenerateSurveyAiReportJob::dispatch($survey);
 
+        $survey->refresh();
+
+        $message = match ($survey->ai_report_status) {
+            'completed' => 'Отчет успешно сформирован.',
+            'failed' => $survey->ai_report_error ?? 'Ошибка при формировании отчета.',
+            default => 'Запрос принят. Отчет генерируется...',
+        };
+
         return response()->json([
-            'status' => 'pending',
-            'message' => 'Запрос принят. Отчет генерируется...',
+            'status' => $survey->ai_report_status ?? 'pending',
+            'report' => $survey->ai_report,
+            'error' => $survey->ai_report_error,
+            'message' => $message,
         ]);
     }
 

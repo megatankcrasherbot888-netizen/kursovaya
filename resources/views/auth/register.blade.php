@@ -1,7 +1,10 @@
 <x-app-layout>
     <div class="form-container2">
 
-        <h2 style="text-align: center; margin-bottom: 20px;">Регистрация</h2>
+        <div style="text-align: center; margin-bottom: 24px;">
+            <span class="badge" style="margin-bottom: 8px;">Создание профиля</span>
+            <h2>Регистрация</h2>
+        </div>
 
         <form method="POST" action="{{ route('register') }}" novalidate>
             @csrf
@@ -65,8 +68,8 @@
                 @enderror
             </div>
 
-            <div>
-                <a href="{{ route('login') }}">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
+                <a href="{{ route('login') }}" style="font-size: 0.9rem; font-weight: 600; color: var(--brand-purple-dark);">
                     Уже есть аккаунт?
                 </a>
 

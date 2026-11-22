@@ -45,6 +45,18 @@
                 </select>
             </form>
 
+            @if(session('success'))
+                <div class="status-message" style="margin-bottom: 20px;">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('warning'))
+                <div class="warning-message" style="margin-bottom: 20px;">
+                    {{ session('warning') }}
+                </div>
+            @endif
+
             <div class="surveys-list">
                 @forelse($surveys as $survey)
                     @php
@@ -55,13 +67,16 @@
                         <div class="survey-header">
                             <div>
                                 <h3>
-                                    <a href="{{ route('surveys.show', $survey) }}">
+                                    <a href="{{ request()->has('my') ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'my']) : route('surveys.show', $survey) }}">
                                         {{ $survey->title }}
                                     </a>
                                 </h3>
 
                                 @if(request()->has('my'))
-                                    <div>
+                                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                                        @if($survey->is_blocked)
+                                            <span class="badge-blocked">Заблокирован</span>
+                                        @endif
                                         @if($survey->access_type === 'public')
                                             <span class="badge">Публичный</span>
                                         @elseif($survey->access_type === 'registered')
@@ -83,8 +98,16 @@
                         <div class="survey-actions">
                             <div>
                                 @if(request()->has('my'))
+                                    <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'my']) }}" class="nav-link2">
+                                        Предпросмотр
+                                    </a>
+
                                     <a href="{{ route('surveys.results', ['survey' => $survey->id] + (request('my') ? ['my' => 1] : []) + (request('from_profile') ? ['from_profile' => 1] : [])) }}" class="nav-link1">
                                         Результаты
+                                    </a>
+
+                                    <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link2">
+                                        Редактировать
                                     </a>
 
                                     <form action="{{ route('surveys.destroy', $survey) }}" method="POST" style="display: inline-block;">
@@ -96,11 +119,15 @@
                                         </button>
                                     </form>
                                 @else
-                                    <a href="{{ route('surveys.show', $survey) }}"
-                                       class="nav-link1"
-                                       @if($isCompleted) style="background: var(--surface-elevated); color: var(--text-primary) !important;" @endif>
-                                        {{ $isCompleted ? 'Пройдено' : 'Пройти' }}
-                                    </a>
+                                    @if($isCompleted && !Auth::check())
+                                        <span class="nav-link2" style="opacity: 0.65; cursor: default;">Пройдено</span>
+                                    @else
+                                        <a href="{{ route('surveys.show', $survey) }}"
+                                           class="nav-link1"
+                                           @if($isCompleted) style="background: var(--surface-elevated); color: var(--text-primary) !important;" @endif>
+                                            {{ $isCompleted ? 'Пройдено' : 'Пройти' }}
+                                        </a>
+                                    @endif
 
                                     <a href="{{ route('surveys.results', $survey) }}" class="nav-link2">
                                         Результаты
@@ -109,7 +136,7 @@
                             </div>
 
                             <span class="survey-date">
-                                {{ \Carbon\Carbon::parse($survey->start_date)->locale('ru')->isoFormat('D MMMM YYYY') }}
+                                {{ ($survey->start_date ?? $survey->created_at)->locale('ru')->isoFormat('D MMMM YYYY') }}
                             </span>
                         </div>
                     </div>

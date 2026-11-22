@@ -27,7 +27,7 @@
             </p>
         </div>
 
-        @if($isCreator || auth()->user()->is_admin)
+        @if($isCreator || auth()->user()?->is_admin)
             <div class="stats-grid">
                 <div class="stat-card">
                     <h3>{{ $stats['total_entries'] }}</h3>
@@ -129,24 +129,30 @@
                             @endforelse
                         </div>
                     @elseif($question->type === 'file_upload')
-                        <div class="file-answers-list">
-                            @forelse($question->answers as $answer)
-                                <div class="file-answer-item">
-                                    <a href="{{ route('surveys.download', $answer) }}" class="file-link">
-                                        Скачать файл
-                                    </a>
-                                    <div class="answer-date">{{ $answer->created_at->format('d.m.Y H:i') }}</div>
-                                </div>
-                            @empty
-                                <p class="no-answers">Нет загруженных файлов</p>
-                            @endforelse
-                        </div>
+                        @if($isCreator || auth()->user()?->is_admin)
+                            <div class="file-answers-list">
+                                @forelse($question->answers as $answer)
+                                    <div class="file-answer-item">
+                                        <a href="{{ route('surveys.download', $answer) }}" class="file-link">
+                                            Скачать файл ({{ basename($answer->value) }})
+                                        </a>
+                                        <div class="answer-date">
+                                            {{ $answer->surveyEntry?->user?->name ?? 'Гость' }} • {{ $answer->created_at->format('d.m.Y H:i') }}
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="no-answers">Нет загруженных файлов</p>
+                                @endforelse
+                            </div>
+                        @else
+                            <p class="no-answers">Загружено файлов: {{ $question->answers->count() }}. Скачивание доступно только автору опроса.</p>
+                        @endif
                     @endif
                 </div>
             @endforeach
         </div>
 
-        @if($isCreator || auth()->user()->is_admin)
+        @if($isCreator || auth()->user()?->is_admin)
             <div class="export-card">
                 Экспорт результатов:
                 <div>
@@ -180,6 +186,8 @@
                 reportText: @json($survey->ai_report ?? ''),
                 errorMessage: @json($survey->ai_report_error ?? ''),
                 pollInterval: null,
+                pollAttempts: 0,
+                maxPollAttempts: 45,
 
                 init() {
                     if (this.status === 'pending') {
@@ -201,26 +209,53 @@
                             }
                         });
 
+                        const data = await res.json().catch(() => ({}));
+
                         if (!res.ok) {
-                            const errData = await res.json();
-                            throw new Error(errData.message || 'Ошибка запуска генерации');
+                            throw new Error(data.message || data.error || 'Ошибка запуска генерации');
                         }
 
-                        this.startPolling();
+                        if (data.status === 'completed') {
+                            this.status = 'completed';
+                            this.reportText = data.report || '';
+                            if (this.pollInterval) clearInterval(this.pollInterval);
+                        } else if (data.status === 'failed') {
+                            this.status = 'failed';
+                            this.errorMessage = data.error || data.message || 'Ошибка генерации отчета';
+                            if (this.pollInterval) clearInterval(this.pollInterval);
+                        } else if (data.status === 'pending') {
+                            this.startPolling();
+                        }
                     } catch (err) {
                         this.status = 'failed';
                         this.errorMessage = err.message || 'Не удалось отправить запрос.';
+                        if (this.pollInterval) clearInterval(this.pollInterval);
                     }
                 },
 
                 startPolling() {
                     if (this.pollInterval) clearInterval(this.pollInterval);
+                    this.pollAttempts = 0;
 
                     this.pollInterval = setInterval(async () => {
+                        this.pollAttempts++;
+                        if (this.pollAttempts > this.maxPollAttempts) {
+                            clearInterval(this.pollInterval);
+                            this.status = 'failed';
+                            this.errorMessage = 'Превышено время ожидания генерации отчета. Проверьте, запущен ли обработчик очередей (queue:work), и попробуйте снова.';
+                            return;
+                        }
+
                         try {
                             const res = await fetch(`/surveys/${this.surveyId}/ai-report-status`);
-                            const data = await res.json();
+                            if (!res.ok) {
+                                clearInterval(this.pollInterval);
+                                this.status = 'failed';
+                                this.errorMessage = 'Ошибка сервера при проверке статуса отчета.';
+                                return;
+                            }
 
+                            const data = await res.json();
                             this.status = data.status;
 
                             if (data.status === 'completed') {

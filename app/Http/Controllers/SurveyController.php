@@ -26,11 +26,13 @@ class SurveyController extends Controller
             abort(403, 'Нужно авторизоваться');
         }
 
-        $query = Survey::query()->where('is_blocked', false);
+        $query = Survey::query();
 
         if ($isMySurveys) {
             $query->where('user_id', Auth::id());
         } else {
+            $query->where('is_blocked', false);
+
             if (Auth::check()) {
                 $query->where('user_id', '!=', Auth::id())
                     ->whereIn('access_type', ['public', 'registered']);
@@ -84,7 +86,7 @@ class SurveyController extends Controller
     {
         $survey = $this->saveSurvey($request);
 
-        $redirect = redirect()->route('surveys.index')->with('success', 'Опрос успешно создан!');
+        $redirect = redirect()->route('surveys.index', ['my' => 1])->with('success', 'Опрос успешно создан!');
 
         if ($survey->access_type === 'link') {
             $redirect->with('link', route('surveys.show', $survey));
@@ -160,11 +162,18 @@ class SurveyController extends Controller
             $questionsData = $request->input('questions', []);
             $incomingIds = collect($questionsData)->pluck('id')->filter()->all();
 
-            // Удаляем исчезнувшие вопросы вместе с их картинками
+            // Удаляем исчезнувшие вопросы вместе с их картинками и загруженными файлами ответов
             $removedQuestions = $survey->questions()->whereNotIn('id', $incomingIds)->get();
             foreach ($removedQuestions as $removed) {
                 if ($removed->image_path) {
                     Storage::disk('public')->delete($removed->image_path);
+                }
+                if ($removed->type === 'file_upload') {
+                    foreach ($removed->answers()->get() as $ans) {
+                        if ($ans->value) {
+                            Storage::disk('public')->delete($ans->value);
+                        }
+                    }
                 }
                 $removed->delete();
             }
@@ -206,19 +215,55 @@ class SurveyController extends Controller
                 }
 
                 if (in_array($qData['type'], Question::CHOICE_TYPES, true)) {
-                    $question->options()->delete();
+                    $existingOptions = $question->options()->get()->keyBy('id');
+                    $keptOptionIds = [];
 
-                    $optionsToCreate = collect($qData['options'] ?? [])
-                        ->filter(fn ($text) => is_string($text) && trim($text) !== '')
-                        ->map(fn ($text) => ['option_text' => trim($text)])
-                        ->values()
-                        ->all();
+                    $incomingOptions = $qData['options'] ?? [];
+                    foreach ($incomingOptions as $opt) {
+                        $optId = is_array($opt) ? ($opt['id'] ?? null) : null;
+                        $text = is_array($opt) ? ($opt['text'] ?? ($opt['option_text'] ?? '')) : (string) $opt;
+                        $text = trim((string) $text);
 
-                    if ($optionsToCreate) {
-                        $question->options()->createMany($optionsToCreate);
+                        if ($text === '') {
+                            continue;
+                        }
+
+                        if ($optId && isset($existingOptions[$optId])) {
+                            $existingOptions[$optId]->update(['option_text' => $text]);
+                            $keptOptionIds[] = (int) $optId;
+                        } else {
+                            $newOption = $question->options()->create(['option_text' => $text]);
+                            $keptOptionIds[] = (int) $newOption->id;
+                        }
+                    }
+
+                    $removedOptions = $existingOptions->except($keptOptionIds);
+                    if ($removedOptions->isNotEmpty()) {
+                        $answers = $question->answers()->get();
+                        foreach ($removedOptions as $removedOption) {
+                            foreach ($answers as $answer) {
+                                if ($answer->value === (string) $removedOption->id) {
+                                    $answer->update(['value' => $removedOption->option_text]);
+                                }
+                            }
+                            $removedOption->delete();
+                        }
                     }
                 } else {
-                    $question->options()->delete();
+                    $existingOptions = $question->options()->get();
+                    if ($existingOptions->isNotEmpty()) {
+                        $answers = $question->answers()->get();
+                        if ($answers->isNotEmpty()) {
+                            foreach ($existingOptions as $opt) {
+                                foreach ($answers as $answer) {
+                                    if ($answer->value === (string) $opt->id) {
+                                        $answer->update(['value' => $opt->option_text]);
+                                    }
+                                }
+                            }
+                        }
+                        $question->options()->delete();
+                    }
                 }
             }
 

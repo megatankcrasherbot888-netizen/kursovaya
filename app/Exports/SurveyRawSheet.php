@@ -46,9 +46,11 @@ class SurveyRawSheet implements FromCollection, WithHeadings, WithMapping, Shoul
         $answerValue = $answer->value;
 
         if ($question->isChoice()) {
-            $option = $question->options->firstWhere('id', (int) $answerValue);
-            if ($option) {
-                $answerValue = $option->option_text;
+            if (ctype_digit((string) $answerValue)) {
+                $option = $question->options->firstWhere('id', (int) $answerValue);
+                if ($option) {
+                    $answerValue = $option->option_text;
+                }
             }
         } elseif ($question->type === 'file_upload') {
             $answerValue = 'Файл: ' . $answerValue;

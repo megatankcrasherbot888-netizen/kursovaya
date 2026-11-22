@@ -44,8 +44,42 @@ class StoreSurveyRequest extends FormRequest
             'questions.*.image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,svg', 'max:2048'],
             'questions.*.image_deleted' => ['nullable', Rule::in(['0', '1'])],
             'questions.*.options' => ['nullable', 'array'],
-            'questions.*.options.*' => ['nullable', 'string', 'max:255'],
+            'questions.*.options.*.id' => ['nullable', 'integer'],
+            'questions.*.options.*.text' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $questions = $this->input('questions', []);
+            if (!is_array($questions)) {
+                return;
+            }
+
+            foreach ($questions as $key => $q) {
+                if (!is_array($q)) {
+                    continue;
+                }
+                $type = $q['type'] ?? null;
+                if (in_array($type, Question::CHOICE_TYPES, true)) {
+                    $options = $q['options'] ?? [];
+                    $hasNonEmptyOption = false;
+                    if (is_array($options)) {
+                        foreach ($options as $opt) {
+                            $text = is_array($opt) ? ($opt['text'] ?? ($opt['option_text'] ?? '')) : (string) $opt;
+                            if (trim((string) $text) !== '') {
+                                $hasNonEmptyOption = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!$hasNonEmptyOption) {
+                        $validator->errors()->add("questions.{$key}.options", 'Для вопроса с выбором вариантов необходимо указать хотя бы один непустой вариант ответа.');
+                    }
+                }
+            }
+        });
     }
 
     public function messages(): array
@@ -57,6 +91,7 @@ class StoreSurveyRequest extends FormRequest
             'questions.*.image.image' => 'Загруженный файл должен быть изображением.',
             'questions.*.image.mimes' => 'Неверный формат изображения. Разрешены: jpeg, png, jpg, gif, svg.',
             'questions.*.title.required' => 'Заполните текст вопроса.',
+            'questions.*.options.*.text.max' => 'Вариант ответа не должен превышать 255 символов.',
             'questions.*.options.*.max' => 'Вариант ответа не должен превышать 255 символов.',
             'end_date.required_if' => 'Дата окончания обязательна, если опрос не является бессрочным.',
             'end_date.after' => 'Дата окончания должна быть позже даты начала.',

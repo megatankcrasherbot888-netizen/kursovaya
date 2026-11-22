@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Services\SurveyStatsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,16 +12,10 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request, SurveyStatsService $statsService): View
+    public function edit(Request $request): View
     {
-        $user = $request->user();
-        $stats = $statsService->getUserStats($user);
-
         return view('profile.edit', [
-            'user' => $user,
-            'createdCount' => $stats['createdCount'],
-            'takenCount' => $stats['takenCount'],
-            'receivedCount' => $stats['receivedCount'],
+            'user' => $request->user(),
         ]);
     }
 

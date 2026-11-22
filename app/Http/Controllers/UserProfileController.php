@@ -16,7 +16,14 @@ class UserProfileController extends Controller
         $createdSurveys = $user->surveys()
             ->withCount('entries')
             ->where('is_blocked', false)
-            ->when(!$isOwner, fn ($query) => $query->available())
+            ->when(!$isOwner, function ($query) {
+                $query->available();
+                if (Auth::check()) {
+                    $query->whereIn('access_type', ['public', 'registered']);
+                } else {
+                    $query->where('access_type', 'public');
+                }
+            })
             ->latest()
             ->paginate(5);
 

@@ -46,6 +46,11 @@ class User extends Authenticatable
                 request()->session()->regenerateToken();
             }
         });
+
+        static::deleting(function (User $user) {
+            $user->entries()->update(['user_id' => null]);
+            $user->surveys()->get()->each->delete();
+        });
     }
 
     public function surveys(): HasMany

@@ -18,7 +18,7 @@
         </div>
 
         @if (session('success'))
-            <div class="survey-card" style="padding: 16px 22px; border-color: var(--brand-purple); background: rgba(150, 110, 189, 0.16); color: var(--brand-purple-deep); font-weight: 600;">
+            <div class="status-message">
                 {{ session('success') }}
             </div>
         @endif
@@ -68,8 +68,11 @@
                         </td>
                         <td>
                             <div class="admin-actions-cell">
-                                <a href="{{ route('surveys.show', $survey->id) }}" class="nav-link2" target="_blank">
-                                    Просмотр
+                                <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'admin']) }}" class="nav-link2">
+                                    Предпросмотр
+                                </a>
+                                <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2" target="_blank">
+                                    Результаты
                                 </a>
                                 <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1">
                                     Редактировать
@@ -100,8 +103,6 @@
             </table>
         </div>
 
-        <div class="pagination-wrapper">
-            {{ $surveys->links() }}
-        </div>
+        @include('partials.pagination', ['items' => $surveys])
     </div>
 </x-app-layout>

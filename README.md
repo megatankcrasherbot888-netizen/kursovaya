@@ -1,59 +1,156 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SurveyHub — Платформа онлайн-опросов и аналитики
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**SurveyHub** — современное веб-приложение для создания, проведения и глубокого анализа опросов в режиме реального времени. Проект сочетает визуальный drag-and-drop конструктор, интерактивную визуализацию данных, сквозное шифрование ответов и генерацию аналитических отчетов с помощью искусственного интеллекта.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🚀 Основной функционал
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Интерактивный Drag-and-Drop конструктор:**
+  - Создание и редактирование структуры опроса с перетаскиванием блоков на базе SortableJS.
+  - Поддержка 5 типов вопросов: *один вариант*, *несколько вариантов*, *выпадающий список*, *текстовый ответ*, *загрузка файлов*.
+  - Прикрепление иллюстраций к вопросам, настройка обязательности ответов.
+  - Сохранение идентификаторов вариантов ответов при редактировании и автоматическая конвертация удаленных вариантов в читаемый текст для сохранения исторической точности ответов.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Гибкое управление доступом и сроками:**
+  - 3 режима видимости: *Публичный* (доступен всем), *Только для зарегистрированных*, *Доступ по ссылке*.
+  - Настройка расписания проведения (дата/время начала и окончания) или режим *бессрочного опроса*.
+  - Защита от повторных прохождений (по аккаунту и браузерным cookie).
 
-## Learning Laravel
+- **Безопасность и надежность:**
+  - Сквозное шифрование ответов пользователей в БД алгоритмом AES-256 (`Crypt::encryptString`).
+  - Строгая валидация входящих данных и безопасный белый список форматов для загружаемых файлов (`pdf, doc, docx, xls, xlsx, csv, txt, png, jpg, jpeg, gif, webp, zip`).
+  - Каскадная и мягкая очистка данных: при удалении аккаунта история прохождений сохраняется со статусом «Гость», а файлы опросов своевременно удаляются с диска.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- **Наглядная аналитика и экспорт данных:**
+  - Визуализация на базе Chart.js: гистограммы, круговые диаграммы, пончики, график динамики прохождений по дням.
+  - Переключение типов графиков на лету.
+  - Полная поддержка светлой и темной тем оформления (с мгновенной перерисовкой цветов осей, сеток и подписей процентов без перезагрузки).
+  - Экспорт результатов в форматы **XLSX**, **CSV** и **PDF** (с табличной структурой на базе DomPDF).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **ИИ-Аналитика на базе GigaChat:**
+  - Асинхронная генерация экспертного сводного отчета и инсайтов по результатам опроса.
+  - Фоновая обработка через очереди задач Laravel Queue с поллингом статуса на фронтенде без блокировки интерфейса.
 
-## Laravel Sponsors
+- **Администрирование:**
+  - Панель управления опросами: мониторинг, просмотр результатов, мгновенная блокировка и удаление.
+  - Панель пользователей: поиск, блокировка (бан) и просмотр профилей.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **Личный кабинет и профили:**
+  - Управление персональными данными, загрузка аватара, смена пароля.
+  - Публичная страница профиля со статистикой созданных и пройденных опросов.
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## 🛠 Стек технологий
 
-## Contributing
+- **Backend:** PHP 8.2+, Laravel 12 (Routing, Eloquent ORM, Form Requests, Queues, Storage, Encryption).
+- **База данных:** SQLite (поддерживаются PostgreSQL и MySQL).
+- **Frontend:** Blade-шаблоны, Vite, Vanilla JavaScript (ES6+), Alpine.js, Chart.js + `chartjs-plugin-datalabels`, SortableJS.
+- **Стилизация:** Чистый CSS с дизайн-системой Acrylic/Glassmorphism и нативной поддержкой темной/светлой тем через CSS-переменные.
+- **Экспорт:** Maatwebsite Excel, Barryvdh DomPDF.
+- **Очереди и задачи:** Laravel Database Queue Driver.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 📦 Локальная установка и запуск
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 1. Требования
+- PHP 8.2 или новее с расширениями `pdo_sqlite`, `gd`, `zip`, `mbstring`, `fileinfo`.
+- Composer 2+.
+- Node.js 20+ и npm.
 
-## Security Vulnerabilities
+### 2. Клонирование и установка зависимостей
+```bash
+git clone <url-репозитория>
+cd survey_system
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Установка PHP-пакетов
+composer install
 
-## License
+# Установка npm-пакетов
+npm install
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 3. Настройка окружения
+```bash
+# Создание конфигурационного файла
+cp .env.example .env
+
+# Генерация ключа приложения
+php artisan key:generate
+
+# Создание файла базы данных SQLite
+touch database/database.sqlite
+```
+
+Для работы ИИ-отчетов укажите параметры GigaChat в файле `.env`:
+```env
+# Base64 ключ авторизации из кабинета Sber Studio (Client ID:Client Secret в Base64)
+GIGACHAT_AUTH_KEY=your_base64_auth_key_here
+GIGACHAT_SCOPE=GIGACHAT_API_PERS
+GIGACHAT_MODEL=GigaChat-2
+GIGACHAT_VERIFY_SSL=false
+```
+
+### 4. Миграции и сиды
+```bash
+# Накатывание таблиц и тестовых данных
+php artisan migrate --seed
+
+# Создание символической ссылки на публичное хранилище файлов
+php artisan storage:link
+```
+
+### 5. Сборка фронтенда и запуск
+```bash
+# Сборка ассетов
+npm run build
+
+# В терминале 1: запуск веб-сервера
+php artisan serve
+
+# В терминале 2 (для генерации ИИ-отчетов): запуск обработчика очередей
+php artisan queue:work
+```
+
+Приложение будет доступно по адресу: [http://localhost:8000](http://localhost:8000).
+
+---
+
+## 🐳 Запуск через Docker
+
+В проекте настроен `Dockerfile` и стартовый скрипт `start.sh`:
+
+```bash
+# Сборка Docker-образа
+docker build -t surveyhub .
+
+# Запуск контейнера
+docker run -d -p 10000:10000 --name surveyhub-app surveyhub
+```
+
+Приложение внутри контейнера автоматически выполнит миграции с сидами, запустит воркер очередей и веб-сервер на порту `10000`: [http://localhost:10000](http://localhost:10000).
+
+---
+
+## 🔑 Тестовые учетные записи
+
+Из сидера `DatabaseSeeder` доступны следующие аккаунты (пароль для всех: `123456789`):
+
+| Роль | Email | Пароль | Описание |
+| :--- | :--- | :--- | :--- |
+| **Администратор** | `admin@admin.com` | `123456789` | Полный доступ к админ-панели и тестовому опросу |
+| **Пользователь 1** | `user@test1.com` | `123456789` | Тестовый респондент с заполненными ответами |
+| **Пользователь 2** | `user@test2.com` | `123456789` | Тестовый респондент |
+| **Пользователь 3** | `user@test3.com` | `123456789` | Тестовый респондент |
+
+---
+
+## 🧪 Автоматическое тестирование
+
+Проект покрыт Feature- и Unit-тестами, проверяющими аутентификацию, профиль, валидацию ответов, жизненный цикл опросов, корректность сохранения ID опций и права доступа:
+
+```bash
+php artisan test
+```

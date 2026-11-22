@@ -25,8 +25,20 @@ class SurveyResultsController extends Controller
         $isCreator = Auth::id() === $survey->user_id;
         $canManage = $survey->canBeManagedBy($user);
 
-        if (!$canManage && !in_array($survey->access_type, ['public', 'registered'], true)) {
-            abort(403, 'Нет доступа к результатам опроса.');
+        if ($survey->is_blocked && !$canManage) {
+            abort(403, 'Этот опрос заблокирован администратором.');
+        }
+
+        if (!$canManage) {
+            if ($user === null) {
+                if ($survey->access_type !== 'public') {
+                    abort(403, 'Нет доступа к результатам опроса.');
+                }
+            } else {
+                if (!in_array($survey->access_type, ['public', 'registered'], true)) {
+                    abort(403, 'Нет доступа к результатам опроса.');
+                }
+            }
         }
 
         $survey->load(['user', 'questions.options', 'questions.answers.surveyEntry.user']);

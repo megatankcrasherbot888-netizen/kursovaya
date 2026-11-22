@@ -34,10 +34,13 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-    'openrouter' => [
-        'api_key' => env('OPENROUTER_API_KEY'),
-        'model'   => env('OPENROUTER_MODEL', 'deepseek/deepseek/deepseek-v4-flash-0731'),
-        'url'     => 'https://openrouter.ai/api/v1/chat/completions',
+    'gigachat' => [
+        'auth_key'   => env('GIGACHAT_AUTH_KEY'), // Base64 ключ авторизации из Sber Studio
+        'scope'      => env('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS'),
+        'model'      => env('GIGACHAT_MODEL', 'GigaChat-2'),
+        'oauth_url'  => env('GIGACHAT_OAUTH_URL', 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'),
+        'api_url'    => env('GIGACHAT_API_URL', 'https://gigachat.devices.sberbank.ru/api/v1/chat/completions'),
+        'verify_ssl' => filter_var(env('GIGACHAT_VERIFY_SSL', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
 ];

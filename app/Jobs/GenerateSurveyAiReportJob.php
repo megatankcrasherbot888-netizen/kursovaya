@@ -3,13 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\Survey;
+use App\Services\GigaChatService;
 use App\Services\SurveyStatsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -18,11 +18,12 @@ class GenerateSurveyAiReportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $timeout = 300;
+    public int $timeout = 120;
+    public int $tries = 1;
 
     public function __construct(public Survey $survey) {}
 
-    public function handle(SurveyStatsService $statsService): void
+    public function handle(SurveyStatsService $statsService, GigaChatService $gigaChat): void
     {
         $this->survey->update([
             'ai_report_status' => 'pending',
@@ -30,53 +31,21 @@ class GenerateSurveyAiReportJob implements ShouldQueue
         ]);
 
         try {
-            $apiKey = config('services.openrouter.api_key');
-            $model = config('services.openrouter.model');
-            $apiUrl = config('services.openrouter.url');
+            $messages = [
+                [
+                    'role' => 'system',
+                    'content' => 'Вы — профессиональный аналитик. Проанализируйте предоставленные данные опроса и составьте понятный, красиво структурированный отчет с подробными выводами, пояснениями и советами на основе редультатов на русском языке. Используйте списки и выделение важных мест. Помните, что вы анализируете это для создателя данного опроса.',
+                ],
+                [
+                    'role' => 'user',
+                    'content' => $this->preparePromptData($statsService),
+                ],
+            ];
 
-            if (!$apiKey) {
-                throw new \RuntimeException('API ключ OpenRouter не настроен.');
-            }
-
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'HTTP-Referer' => config('app.url'),
-                'X-Title' => config('app.name'),
-                'Content-Type' => 'application/json',
-            ])
-                ->timeout(120)
-                ->post($apiUrl, [
-                    'model' => $model,
-                    'messages' => [
-                        [
-                            'role' => 'system',
-                            'content' => 'Вы — профессиональный аналитик. Проанализируйте предоставленные данные опроса и составьте понятный, красиво структурированный отчет на русском языке. Используйте списки и выделение важных мест. Помните, что вы анализируете это для создателя данного опроса.',
-                        ],
-                        [
-                            'role' => 'user',
-                            'content' => $this->preparePromptData($statsService),
-                        ],
-                    ],
-                    'temperature' => 0.7,
-                ]);
-
-            if ($response->failed()) {
-                $body = $response->json();
-                $errorMessage = $body['error']['message']
-                    ?? $body['message']
-                    ?? 'HTTP Error ' . $response->status();
-
-                throw new \RuntimeException('OpenRouter API error: ' . $errorMessage);
-            }
-
-            $aiReportText = $response->json('choices.0.message.content');
-
-            if (!$aiReportText) {
-                throw new \RuntimeException('Получен пустой ответ от сервиса OpenRouter.');
-            }
+            $aiReportText = $gigaChat->chat($messages, 0.7);
 
             $this->survey->update([
-                'ai_report' => Str::markdown($aiReportText),
+                'ai_report' => Str::markdown($aiReportText, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
                 'ai_report_status' => 'completed',
                 'ai_report_error' => null,
             ]);
@@ -90,6 +59,18 @@ class GenerateSurveyAiReportJob implements ShouldQueue
                 'ai_report_error' => 'Не удалось сгенерировать отчет: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        Log::error('Аварийное завершение воркера при генерации ИИ-отчета опроса #' . $this->survey->id, [
+            'message' => $exception->getMessage(),
+        ]);
+
+        $this->survey->update([
+            'ai_report_status' => 'failed',
+            'ai_report_error' => 'Превышено время выполнения генерации отчета или произошел сбой воркера.',
+        ]);
     }
 
     private function preparePromptData(SurveyStatsService $statsService): string
@@ -115,6 +96,9 @@ class GenerateSurveyAiReportJob implements ShouldQueue
                     $percent = $totalEntries > 0 ? round(($count / $totalEntries) * 100, 1) : 0;
                     $lines[] = "   - \"{$optionText}\": {$count} чел. ({$percent}%)";
                 }
+            } elseif ($question->type === 'file_upload') {
+                $count = $question->answers->whereNotNull('value')->count();
+                $lines[] = "   - Загружено файлов: {$count} шт.";
             } else {
                 $textAnswers = $question->answers->pluck('value')->filter()->values();
 

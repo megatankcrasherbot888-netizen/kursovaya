@@ -28,6 +28,16 @@ function initAvatarAutoSubmit() {
     }
 }
 
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 function getLocalNowForInput() {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -37,6 +47,8 @@ function getLocalNowForInput() {
 function initSurveyBuilder() {
     const surveyBuilder = document.getElementById('survey-builder');
     if (!surveyBuilder) return;
+
+    let questionCounter = 1;
 
     const config = window.surveyConfig || { isEdit: false, errors: {}, ekbMinDate: '', savedQuestions: [] };
     const serverErrors = config.errors || {};
@@ -51,8 +63,9 @@ function initSurveyBuilder() {
 
     if (startDateInput) {
         if (!config.isEdit) {
-            startDateInput.min = nowValue;
-            if (startDateInput.value && startDateInput.value < nowValue) {
+            const minDate = config.ekbMinDate || nowValue;
+            startDateInput.min = minDate;
+            if (startDateInput.value && startDateInput.value < minDate) {
                 startDateInput.value = '';
             }
         }
@@ -106,16 +119,23 @@ function initSurveyBuilder() {
     window.addOption = function (btn) {
         const container = btn.previousElementSibling;
         const questionBlock = btn.closest('.question-block');
-        const titleInput = questionBlock.querySelector('input[name*="[title]"]');
-        const match = titleInput?.name.match(/questions\[(\d+)\]/);
-        const uniqueId = match ? match[1] : Date.now();
+        let uniqueId = container?.dataset?.uniqueId;
+        if (!uniqueId) {
+            const titleInput = questionBlock?.querySelector('input[name*="[title]"]');
+            const match = titleInput?.name.match(/questions\[([^\]]+)\]/);
+            uniqueId = match ? match[1] : ('new_' + (questionCounter++));
+        }
+
+        let optCounter = parseInt(container.dataset.optCounter || '0', 10) + 1;
+        container.dataset.optCounter = optCounter;
+        const optIndex = 'new_' + optCounter;
 
         const div = document.createElement('div');
         div.className = 'option-row';
         div.style.cssText = 'display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;';
         div.innerHTML = `
             <div style="width: 100%">
-                <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" placeholder="Новый вариант" style="margin-bottom:0">
+                <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант" style="margin-bottom:0">
                 <div class="error-msg"></div>
             </div>
             <button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>
@@ -132,7 +152,7 @@ function initSurveyBuilder() {
     };
 
     window.createQuestionBlock = function (type, data = null) {
-        const uniqueId = data?.id ? data.id : Date.now() + Math.floor(Math.random() * 1000);
+        const uniqueId = data?.id ? data.id : ('new_' + (questionCounter++));
         const div = document.createElement('div');
         div.className = 'question-block';
 
@@ -150,57 +170,74 @@ function initSurveyBuilder() {
 
         const getError = (fieldName) => {
             const key = Object.keys(serverErrors).find((k) =>
-                k.includes(`questions.${uniqueId}.${fieldName}`) || (k.startsWith('questions.') && k.endsWith(`.${fieldName}`))
+                k === `questions.${uniqueId}.${fieldName}` || k.startsWith(`questions.${uniqueId}.${fieldName}.`)
             );
             return key ? serverErrors[key][0] : '';
         };
 
         const questionTitleError = getError('title');
         const imageError = getError('image');
+        const optionsError = getError('options');
         const hiddenIdField = data?.id ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">` : '';
 
         let html = `
             <div class="question-handle">:::</div>
             <span class="question-number">Вопрос</span>
-            <span class="question-type-label">${typeNames[type] || type}</span>
+            <span class="question-type-label">${escapeHtml(typeNames[type] || type)}</span>
             <span class="btn-delete" onclick="this.parentElement.remove(); updateQuestionNumbers(); checkEmptyState();">Удалить</span>
 
             <div class="question-content">
                 ${hiddenIdField}
                 <label>Заголовок вопроса <span style="color:red">*</span></label>
                 <input type="text" class="q-input validate-me ${questionTitleError ? 'input-error' : ''}"
-                       name="questions[${uniqueId}][title]" value="${titleVal}" placeholder="Введите вопрос">
-                <div class="error-msg">${questionTitleError}</div>
+                       name="questions[${uniqueId}][title]" value="${escapeHtml(titleVal)}" placeholder="Введите вопрос">
+                <div class="error-msg">${escapeHtml(questionTitleError)}</div>
 
                 <div class="question-setting-group">
                     <label class="file-upload" data-has-image="${imagePath ? 'true' : 'false'}">Изображение к вопросу
                         <input type="file" name="questions[${uniqueId}][image]" accept="image/*" class="question-image-input ${imageError ? 'input-error' : ''}">
                         <input type="hidden" name="questions[${uniqueId}][image_deleted]" value="0" class="image-delete-flag">
-                        <span class="nav-link2">${fileStatusText}</span>
+                        <span class="nav-link2">${escapeHtml(fileStatusText)}</span>
                     </label>
-                    <div class="error-msg">${imageError}</div>
+                    <div class="error-msg">${escapeHtml(imageError)}</div>
                 </div>
 
-                <input type="hidden" name="questions[${uniqueId}][type]" value="${type}">
+                <input type="hidden" name="questions[${uniqueId}][type]" value="${escapeHtml(type)}">
         `;
 
         if (['single_choice', 'multiple_choice', 'dropdown'].includes(type)) {
-            html += `<label>Варианты ответов:</label><div class="options-container">`;
+            let optCounter = 0;
             const optionsToLoad = data?.options?.length ? data.options : [''];
 
-            optionsToLoad.forEach((opt, index) => {
-                const optText = typeof opt === 'object' ? opt.option_text : opt;
-                html += `
+            let optionsHtml = '';
+            optionsToLoad.forEach((opt) => {
+                optCounter++;
+                const optIndex = optCounter;
+                let optId = null;
+                let optText = '';
+
+                if (typeof opt === 'object' && opt !== null) {
+                    optId = opt.id || null;
+                    optText = opt.text !== undefined ? opt.text : (opt.option_text !== undefined ? opt.option_text : '');
+                } else {
+                    optText = opt || '';
+                }
+
+                const hiddenOptId = optId ? `<input type="hidden" name="questions[${uniqueId}][options][${optIndex}][id]" value="${optId}">` : '';
+
+                optionsHtml += `
                     <div class="option-row" style="display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;">
                         <div style="width: 100%">
-                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][]" value="${optText}" placeholder="Ответ ${index + 1}">
+                            ${hiddenOptId}
+                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}">
                             <div class="error-msg"></div>
                         </div>
-                        ${index > 0 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>` : ''}
+                        ${optCounter > 1 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>` : ''}
                     </div>`;
             });
 
-            html += `</div><button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
+            html += `<label>Варианты ответов:</label><div class="options-container" data-unique-id="${uniqueId}" data-opt-counter="${optCounter}">` + optionsHtml;
+            html += `</div><div class="error-msg">${escapeHtml(optionsError)}</div><button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
         } else if (type === 'file_upload') {
             html += `<div style="margin: 15px 0; background: var(--input-bg); padding: 10px; border: 1px dashed var(--brand-purple-border); color: var(--text-muted);">Разрешены стандартные форматы (до 2 МБ).</div>`;
         }
@@ -371,6 +408,17 @@ function initSurveyBuilder() {
     }
 }
 
+function getChartThemeColors() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+        isDark,
+        textColor: isDark ? '#E8E2F5' : '#3D3552',
+        gridColor: isDark ? 'rgba(150, 110, 189, 0.22)' : 'rgba(150, 110, 189, 0.14)',
+        barLabelColor: isDark ? '#FFC26D' : '#7B4FA6',
+        legendColor: isDark ? '#E8E2F5' : '#3D3552',
+    };
+}
+
 function initResultsCharts() {
     if (!document.querySelector('.results-container')) return;
 
@@ -378,10 +426,19 @@ function initResultsCharts() {
 
     const { chartsData = {}, stats = {} } = window.resultsConfig || {};
     const chartInstances = {};
+    const chartTypes = {};
+    let peakChartInstance = null;
 
-    const ctxPeak = document.getElementById('peakChart');
-    if (ctxPeak && stats.peak_dates) {
-        new Chart(ctxPeak, {
+    function createPeakChart() {
+        const ctxPeak = document.getElementById('peakChart');
+        if (!ctxPeak || !stats.peak_dates) return;
+
+        if (peakChartInstance) {
+            peakChartInstance.destroy();
+        }
+
+        const theme = getChartThemeColors();
+        peakChartInstance = new Chart(ctxPeak, {
             type: 'line',
             data: {
                 labels: stats.peak_dates,
@@ -398,12 +455,27 @@ function initResultsCharts() {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+                    x: {
+                        ticks: { color: theme.textColor },
+                        grid: { color: theme.gridColor },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, precision: 0, color: theme.textColor },
+                        grid: { color: theme.gridColor },
+                    },
                 },
-                plugins: { datalabels: { display: false } },
+                plugins: {
+                    legend: {
+                        labels: { color: theme.legendColor },
+                    },
+                    datalabels: { display: false },
+                },
             },
         });
     }
+
+    createPeakChart();
 
     const palette = [
         '#966EBD', '#FFC26D', '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2',
@@ -419,6 +491,8 @@ function initResultsCharts() {
             chartInstances[canvasId].destroy();
         }
 
+        const theme = getChartThemeColors();
+
         const cfg = {
             type,
             data: {
@@ -433,6 +507,10 @@ function initResultsCharts() {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
+                    legend: {
+                        display: type === 'pie' || type === 'doughnut',
+                        labels: { color: theme.legendColor },
+                    },
                     datalabels: { display: false },
                     tooltip: {
                         callbacks: {
@@ -452,9 +530,14 @@ function initResultsCharts() {
                     ticks: {
                         stepSize: 1,
                         callback: (value) => (Number.isInteger(value) ? value : null),
+                        color: theme.textColor,
                     },
+                    grid: { color: theme.gridColor },
                 },
-                y: { grid: { display: false } },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: theme.textColor },
+                },
             };
             cfg.options.layout = { padding: { right: 42 } };
             cfg.options.plugins.datalabels = {
@@ -463,7 +546,7 @@ function initResultsCharts() {
                 clamp: true,
                 clip: false,
                 formatter: (_value, ctx) => `${data.percent[ctx.dataIndex]}%`,
-                color: '#7B4FA6',
+                color: theme.barLabelColor,
             };
         } else if (type === 'pie' || type === 'doughnut') {
             cfg.options.plugins.datalabels = {
@@ -479,12 +562,23 @@ function initResultsCharts() {
         }
 
         chartInstances[canvasId] = new Chart(canvas.getContext('2d'), cfg);
+        chartTypes[canvasId] = type;
     }
 
     window.updateChartType = (canvasId, newType, qId) => createQuestionChart(canvasId, newType, qId);
 
     Object.keys(chartsData).forEach((qId) => {
         createQuestionChart('chart-' + qId, 'bar', qId);
+    });
+
+    window.addEventListener('themechange', () => {
+        createPeakChart();
+
+        Object.keys(chartsData).forEach((qId) => {
+            const canvasId = 'chart-' + qId;
+            const currentType = chartTypes[canvasId] || 'bar';
+            createQuestionChart(canvasId, currentType, qId);
+        });
     });
 }
 
