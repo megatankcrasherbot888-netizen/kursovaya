@@ -27,7 +27,14 @@ class Question extends Model
     protected $casts = [
         'is_required' => 'boolean',
         'order' => 'integer',
+        'ends_survey' => 'boolean',
+        'next_question_id' => 'integer',
     ];
+
+    public function nextQuestion(): BelongsTo
+    {
+        return $this->belongsTo(Question::class, 'next_question_id');
+    }
 
     public function isChoice(): bool
     {

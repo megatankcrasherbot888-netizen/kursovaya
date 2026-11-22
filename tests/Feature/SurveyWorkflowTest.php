@@ -496,4 +496,368 @@ class SurveyWorkflowTest extends TestCase
         $responseOwner->assertSee('Public Profile Survey');
         $responseOwner->assertSee('Secret Link Survey');
     }
+
+    public function test_branched_survey_creation_and_edit_resolves_targets_and_blocks_backward_jumps(): void
+    {
+        $creator = User::factory()->create();
+
+        // 1. Create branched survey with forward transitions
+        $response = $this->actingAs($creator)->post(route('surveys.store'), [
+            'title' => 'Branched Flow Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => 1,
+            'start_date' => Carbon::now()->format('Y-m-d\TH:i'),
+            'questions' => [
+                'new_1' => [
+                    'title' => 'Question 1',
+                    'type' => 'single_choice',
+                    'options' => [
+                        'opt_1' => ['text' => 'Go to Q2', 'next_target' => 'new_2'],
+                        'opt_2' => ['text' => 'Go to Q3', 'next_target' => 'new_3'],
+                    ],
+                ],
+                'new_2' => [
+                    'title' => 'Question 2',
+                    'type' => 'text_input',
+                    'next_target' => 'new_3',
+                ],
+                'new_3' => [
+                    'title' => 'Question 3',
+                    'type' => 'text_input',
+                    'next_target' => 'end',
+                ],
+            ],
+        ]);
+
+        $response->assertRedirect(route('surveys.index', ['my' => 1]));
+
+        $survey = Survey::where('title', 'Branched Flow Survey')->first();
+        $this->assertNotNull($survey);
+        $this->assertEquals('branched', $survey->survey_type);
+        $this->assertTrue($survey->isBranched());
+
+        $questions = $survey->questions()->orderBy('order')->get();
+        $this->assertCount(3, $questions);
+        $q1 = $questions[0];
+        $q2 = $questions[1];
+        $q3 = $questions[2];
+
+        $opt1 = $q1->options()->where('option_text', 'Go to Q2')->first();
+        $opt2 = $q1->options()->where('option_text', 'Go to Q3')->first();
+        $this->assertEquals($q2->id, $opt1->next_question_id);
+        $this->assertFalse($opt1->ends_survey);
+        $this->assertEquals($q3->id, $opt2->next_question_id);
+        $this->assertFalse($opt2->ends_survey);
+
+        $this->assertEquals($q3->id, $q2->next_question_id);
+        $this->assertFalse($q2->ends_survey);
+
+        $this->assertNull($q3->next_question_id);
+        $this->assertTrue($q3->ends_survey);
+
+        // 2. Attempt to update with a backward jump: Q3 pointing back to Q1
+        // The backend DAG enforcement ensures forward-only transitions, so backward jump is ignored/nullified
+        $this->actingAs($creator)->put(route('surveys.update', $survey), [
+            'title' => 'Branched Flow Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => 1,
+            'start_date' => Carbon::now()->format('Y-m-d\TH:i'),
+            'questions' => [
+                $q1->id => [
+                    'id' => $q1->id,
+                    'title' => 'Question 1',
+                    'type' => 'single_choice',
+                    'options' => [
+                        1 => ['id' => $opt1->id, 'text' => 'Go to Q2', 'next_target' => (string) $q2->id],
+                    ],
+                ],
+                $q2->id => [
+                    'id' => $q2->id,
+                    'title' => 'Question 2',
+                    'type' => 'text_input',
+                    'next_target' => (string) $q3->id,
+                ],
+                $q3->id => [
+                    'id' => $q3->id,
+                    'title' => 'Question 3',
+                    'type' => 'text_input',
+                    'next_target' => (string) $q1->id, // Backward jump!
+                ],
+            ],
+        ])->assertRedirect(route('surveys.index', ['my' => 1]));
+
+        $q3->refresh();
+        $this->assertNull($q3->next_question_id, 'Backward transition must be blocked and reset to null');
+    }
+
+    public function test_branched_survey_submission_validates_and_saves_only_visited_branch(): void
+    {
+        $creator = User::factory()->create();
+        $respondent = User::factory()->create();
+
+        $survey = Survey::create([
+            'user_id' => $creator->id,
+            'title' => 'Branch Validation Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subMinute(),
+        ]);
+
+        $q1 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Q1 Branch Selector',
+            'type' => 'single_choice',
+            'order' => 1,
+            'is_required' => true,
+        ]);
+        $q2 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Q2 Branch A (Required)',
+            'type' => 'text_input',
+            'order' => 2,
+            'is_required' => true,
+        ]);
+        $q3 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Q3 Branch B (Required)',
+            'type' => 'text_input',
+            'order' => 3,
+            'is_required' => true,
+        ]);
+        $q4 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Q4 Shared Conclusion',
+            'type' => 'text_input',
+            'order' => 4,
+            'is_required' => false,
+            'ends_survey' => true,
+        ]);
+
+        $optA = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'Option A',
+            'next_question_id' => $q2->id,
+        ]);
+        $optB = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'Option B',
+            'next_question_id' => $q3->id,
+        ]);
+
+        $q2->update(['next_question_id' => $q4->id]);
+        $q3->update(['next_question_id' => $q4->id]);
+
+        // Respondent chooses Option A -> Q2 -> Q4.
+        // Q3 is NOT answered, yet Q3 is marked required.
+        // Submission MUST succeed because Q3 is not in the active path!
+        $response = $this->actingAs($respondent)->post(route('surveys.store_answer', $survey), [
+            'answers' => [
+                $q1->id => (string) $optA->id,
+                $q2->id => 'Valid answer for Branch A',
+                // $q3->id is omitted completely
+                $q4->id => 'Final note',
+            ],
+            'time_spent' => 45,
+        ]);
+
+        $entry = SurveyEntry::where('survey_id', $survey->id)->where('user_id', $respondent->id)->first();
+        $this->assertNotNull($entry);
+        $response->assertRedirect(route('surveys.entry', $entry));
+
+        $savedAnswers = QuestionAnswer::where('survey_entry_id', $entry->id)->get();
+        $this->assertCount(3, $savedAnswers);
+
+        $savedQuestionIds = $savedAnswers->pluck('question_id')->all();
+        $this->assertContains($q1->id, $savedQuestionIds);
+        $this->assertContains($q2->id, $savedQuestionIds);
+        $this->assertContains($q4->id, $savedQuestionIds);
+        $this->assertNotContains($q3->id, $savedQuestionIds);
+    }
+
+    public function test_branched_survey_early_exit_via_option_ends_survey(): void
+    {
+        $creator = User::factory()->create();
+        $respondent = User::factory()->create();
+
+        $survey = Survey::create([
+            'user_id' => $creator->id,
+            'title' => 'Early Exit Branched Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subMinute(),
+        ]);
+
+        $q1 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Are you interested?',
+            'type' => 'single_choice',
+            'order' => 1,
+            'is_required' => true,
+        ]);
+
+        $q2 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Tell us why in detail (Required)',
+            'type' => 'text_input',
+            'order' => 2,
+            'is_required' => true,
+            'ends_survey' => true,
+        ]);
+
+        $optYes = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'Yes',
+            'next_question_id' => $q2->id,
+        ]);
+        $optNo = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'No',
+            'ends_survey' => true,
+        ]);
+
+        // Respondent picks 'No' which has ends_survey = true
+        // Q2 is not answered.
+        $response = $this->actingAs($respondent)->post(route('surveys.store_answer', $survey), [
+            'answers' => [
+                $q1->id => (string) $optNo->id,
+            ],
+            'time_spent' => 20,
+        ]);
+
+        $entry = SurveyEntry::where('survey_id', $survey->id)->where('user_id', $respondent->id)->first();
+        $this->assertNotNull($entry);
+        $response->assertRedirect(route('surveys.entry', $entry));
+
+        $savedAnswers = QuestionAnswer::where('survey_entry_id', $entry->id)->get();
+        $this->assertCount(1, $savedAnswers);
+        $this->assertEquals($q1->id, $savedAnswers->first()->question_id);
+    }
+
+    public function test_editing_branched_survey_saves_new_options_and_their_transitions(): void
+    {
+        $creator = User::factory()->create();
+
+        $survey = Survey::create([
+            'user_id' => $creator->id,
+            'title' => 'Original Branched Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subMinute(),
+        ]);
+
+        $q1 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Question 1',
+            'type' => 'single_choice',
+            'order' => 1,
+            'is_required' => true,
+        ]);
+
+        $q2 = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Question 2',
+            'type' => 'text_input',
+            'order' => 2,
+            'is_required' => true,
+            'ends_survey' => true,
+        ]);
+
+        $opt1 = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'Option 1 Initial',
+            'next_question_id' => $q2->id,
+        ]);
+        $opt2 = QuestionOption::create([
+            'question_id' => $q1->id,
+            'option_text' => 'Option 2 Exit',
+            'ends_survey' => true,
+        ]);
+
+        $originalOpt1Id = $opt1->id;
+
+        // Edit survey:
+        // 1. Update text of Option 1, keep transition to Q2
+        // 2. Add new Option 3 with transition to newly added Question 3
+        // 3. Add new Question 3 (order 3) with next_target = 'end'
+        $updateResponse = $this->actingAs($creator)->put(route('surveys.update', $survey), [
+            'title' => 'Updated Branched Survey',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => 1,
+            'start_date' => Carbon::now()->format('Y-m-d\TH:i'),
+            'questions' => [
+                $q1->id => [
+                    'id' => $q1->id,
+                    'title' => 'Question 1 Updated',
+                    'type' => 'single_choice',
+                    'options' => [
+                        1 => [
+                            'id' => $originalOpt1Id,
+                            'text' => 'Option 1 Updated Text',
+                            'next_target' => (string) $q2->id,
+                        ],
+                        2 => [
+                            'id' => $opt2->id,
+                            'text' => 'Option 2 Exit',
+                            'next_target' => 'end',
+                        ],
+                        'new_3' => [
+                            'text' => 'Option 3 Added',
+                            'next_target' => 'new_question_3',
+                        ],
+                    ],
+                ],
+                $q2->id => [
+                    'id' => $q2->id,
+                    'title' => 'Question 2',
+                    'type' => 'text_input',
+                    'next_target' => 'new_question_3',
+                ],
+                'new_question_3' => [
+                    'title' => 'Question 3 Added',
+                    'type' => 'text_input',
+                    'next_target' => 'end',
+                ],
+            ],
+        ]);
+
+        $updateResponse->assertRedirect(route('surveys.index', ['my' => 1]));
+
+        $survey->refresh();
+        $this->assertEquals('Updated Branched Survey', $survey->title);
+
+        $questions = $survey->questions()->orderBy('order')->get();
+        $this->assertCount(3, $questions);
+
+        $freshQ1 = $questions[0];
+        $freshQ2 = $questions[1];
+        $freshQ3 = $questions[2];
+
+        $this->assertEquals('Question 3 Added', $freshQ3->title);
+        $this->assertTrue($freshQ3->ends_survey);
+
+        // Q2 now transitions to Q3
+        $this->assertEquals($freshQ3->id, $freshQ2->next_question_id);
+
+        // Q1 options
+        $options = $freshQ1->options()->get();
+        $this->assertCount(3, $options);
+
+        // Option 1 preserved ID and updated text
+        $opt1Reloaded = $options->firstWhere('id', $originalOpt1Id);
+        $this->assertNotNull($opt1Reloaded);
+        $this->assertEquals('Option 1 Updated Text', $opt1Reloaded->option_text);
+        $this->assertEquals($freshQ2->id, $opt1Reloaded->next_question_id);
+
+        // New Option 3 has transition to the newly created Question 3
+        $opt3Reloaded = $options->firstWhere('option_text', 'Option 3 Added');
+        $this->assertNotNull($opt3Reloaded);
+        $this->assertNotEquals($originalOpt1Id, $opt3Reloaded->id);
+        $this->assertEquals($freshQ3->id, $opt3Reloaded->next_question_id);
+    }
 }

@@ -15,6 +15,9 @@
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
                     <h1 style="font-size: 1.5rem; font-weight: 800;">{{ $survey->title }}</h1>
                     <span class="badge">Вопросов: {{ $survey->questions->count() }}</span>
+                    @if($survey->isBranched())
+                        <span class="badge badge-purple">С ветвлением</span>
+                    @endif
                 </div>
                 <p style="color: var(--text-secondary); font-size: 0.92rem;">
                     Автор:
@@ -39,7 +42,22 @@
             </div>
         @endif
 
-        <form @if(!$isPreview) method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" @else onsubmit="return false;" @endif enctype="multipart/form-data" novalidate
+        @if($survey->isBranched())
+            <div class="branch-progress-bar">
+                <div class="branch-progress-header">
+                    <span>Шаг <strong id="branch-step-num">1</strong></span>
+                    <span id="branch-step-title" style="color: var(--text-muted); font-size: 0.85rem;">Пошаговый сценарий</span>
+                </div>
+                <div class="branch-progress-track">
+                    <div id="branch-progress-fill" class="branch-progress-fill" style="width: 25%;"></div>
+                </div>
+            </div>
+        @endif
+
+        <form id="{{ $survey->isBranched() ? 'branched-survey-form' : 'survey-form' }}"
+              @if($survey->isBranched()) data-branched="1" @endif
+              @if(!$isPreview) method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" @else onsubmit="return false;" @endif
+              enctype="multipart/form-data" novalidate
               style="display: flex; flex-direction: column; gap: 20px;">
             @if(!$isPreview)
                 @csrf
@@ -47,7 +65,10 @@
             @endif
 
             @foreach($survey->questions as $question)
-                <div class="question-card">
+                <div class="question-card"
+                     data-question-id="{{ $question->id }}"
+                     data-question-type="{{ $question->type }}"
+                     data-required="{{ $question->is_required ? '1' : '0' }}">
                     <div class="question-header">
                         <h3 class="question-title">
                             <span class="question-number-prefix">Вопрос {{ $loop->iteration }}</span>
@@ -132,16 +153,64 @@
                     @error("answers.{$question->id}")
                     <div class="error-message">{{ $message }}</div>
                     @enderror
+
+                    <div class="js-step-error error-message" style="display: none; margin-top: 10px;"></div>
                 </div>
             @endforeach
 
-            @if(!$isPreview)
-                <div style="display: flex; justify-content: flex-end;">
-                    <button type="submit" class="nav-link1" style="padding: 14px 32px; font-size: 1rem;">
-                        Завершить и отправить ответы
-                    </button>
+            @if($survey->isBranched())
+                <div class="branch-nav-bar">
+                    <button type="button" id="branch-prev-btn" class="nav-link2" style="display: none; padding: 12px 24px;">← Назад</button>
+                    <div style="display: flex; gap: 12px; align-items: center; margin-left: auto;">
+                        <button type="button" id="branch-next-btn" class="nav-link1" style="padding: 12px 28px;">Далее →</button>
+                        @if(!$isPreview)
+                            <button type="submit" id="branch-submit-btn" class="nav-link1" style="display: none; padding: 12px 32px; font-size: 1rem;">
+                                Завершить и отправить ответы
+                            </button>
+                        @else
+                            <div id="branch-preview-end" style="display: none; align-items: center; gap: 12px;">
+                                <span class="badge badge-purple" style="font-size: 0.9rem; padding: 8px 14px;">Конец ветки (предпросмотр)</span>
+                                <button type="button" id="branch-restart-btn" class="nav-link2" style="padding: 10px 18px;">Начать заново</button>
+                            </div>
+                        @endif
+                    </div>
                 </div>
+            @else
+                @if(!$isPreview)
+                    <div style="display: flex; justify-content: flex-end;">
+                        <button type="submit" class="nav-link1" style="padding: 14px 32px; font-size: 1rem;">
+                            Завершить и отправить ответы
+                        </button>
+                    </div>
+                @endif
             @endif
         </form>
     </div>
+
+    @if($survey->isBranched())
+        @php
+            $branchQuestionsData = $survey->questions->sortBy('order')->values()->map(function ($q) {
+                return [
+                    'id' => $q->id,
+                    'type' => $q->type,
+                    'is_required' => (bool) $q->is_required,
+                    'next_question_id' => $q->next_question_id,
+                    'ends_survey' => (bool) $q->ends_survey,
+                    'options' => $q->options->map(function ($o) {
+                        return [
+                            'id' => $o->id,
+                            'next_question_id' => $o->next_question_id,
+                            'ends_survey' => (bool) $o->ends_survey,
+                        ];
+                    })->values()->all(),
+                ];
+            })->values()->all();
+        @endphp
+        <script>
+            window.branchedSurveyConfig = {
+                isPreview: {{ $isPreview ? 'true' : 'false' }},
+                questions: {!! json_encode($branchQuestionsData) !!},
+            };
+        </script>
+    @endif
 </x-app-layout>

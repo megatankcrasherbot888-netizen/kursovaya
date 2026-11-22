@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Storage;
 
 class Survey extends Model
 {
+    public const TYPES = ['linear', 'branched'];
+
     protected $guarded = [];
 
     protected $casts = [
@@ -18,6 +20,91 @@ class Survey extends Model
         'is_infinite' => 'boolean',
         'is_blocked' => 'boolean',
     ];
+
+    public function isBranched(): bool
+    {
+        return $this->survey_type === 'branched';
+    }
+
+    public function resolveBranchedPath(array $submittedAnswers): \Illuminate\Support\Collection
+    {
+        $questions = $this->relationLoaded('questions')
+            ? $this->questions
+            : $this->questions()->with('options')->get();
+
+        $ordered = $questions->sortBy('order')->values();
+
+        if ($ordered->isEmpty()) {
+            return collect();
+        }
+
+        $questionsById = $ordered->keyBy('id');
+        $orderIndexMap = [];
+        foreach ($ordered as $index => $q) {
+            $orderIndexMap[$q->id] = $index;
+        }
+
+        $path = collect();
+        $visitedIds = [];
+        $currentQuestion = $ordered->first();
+
+        while ($currentQuestion !== null) {
+            $currentId = $currentQuestion->id;
+
+            if (isset($visitedIds[$currentId])) {
+                break;
+            }
+
+            $visitedIds[$currentId] = true;
+            $path->push($currentQuestion);
+
+            $nextQuestion = null;
+            $shouldEnd = false;
+
+            if (in_array($currentQuestion->type, ['single_choice', 'dropdown'], true)) {
+                $chosenValue = $submittedAnswers[$currentId] ?? null;
+                if ($chosenValue !== null && $chosenValue !== '') {
+                    $option = $currentQuestion->options->first(function ($opt) use ($chosenValue) {
+                        return (string) $opt->id === (string) $chosenValue;
+                    });
+
+                    if ($option) {
+                        if ($option->ends_survey) {
+                            $shouldEnd = true;
+                        } elseif ($option->next_question_id && isset($questionsById[$option->next_question_id])) {
+                            $nextQuestion = $questionsById[$option->next_question_id];
+                        }
+                    }
+                }
+            }
+
+            if ($shouldEnd) {
+                break;
+            }
+
+            if ($nextQuestion === null) {
+                if ($currentQuestion->ends_survey) {
+                    break;
+                }
+                if ($currentQuestion->next_question_id && isset($questionsById[$currentQuestion->next_question_id])) {
+                    $nextQuestion = $questionsById[$currentQuestion->next_question_id];
+                }
+            }
+
+            if ($nextQuestion === null) {
+                $currentIndex = $orderIndexMap[$currentId] ?? null;
+                if ($currentIndex !== null && isset($ordered[$currentIndex + 1])) {
+                    $nextQuestion = $ordered[$currentIndex + 1];
+                } else {
+                    break;
+                }
+            }
+
+            $currentQuestion = $nextQuestion;
+        }
+
+        return $path;
+    }
 
     protected static function booted(): void
     {

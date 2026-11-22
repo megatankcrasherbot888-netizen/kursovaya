@@ -33,7 +33,7 @@
             </p>
             @if($entry->duration)
                 <p class="answer-text">
-                    Время прохождения: {{ gmdate("i:s", $entry->duration) }} (мин:сек)
+                    Время прохождения: {{ $entry->duration >= 3600 ? gmdate('H:i:s', $entry->duration) : gmdate('i:s', $entry->duration) }} {{ $entry->duration >= 3600 ? '(ч:мин:сек)' : '(мин:сек)' }}
                 </p>
             @endif
         </div>

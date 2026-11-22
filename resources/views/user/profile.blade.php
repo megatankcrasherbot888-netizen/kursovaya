@@ -48,6 +48,9 @@
                                 <a href="{{ $isOwner ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) : route('surveys.show', ['survey' => $survey, 'from_profile' => 1]) }}">
                                     {{ $survey->title }}
                                 </a>
+                                @if($survey->isBranched())
+                                    <span class="badge badge-purple" style="font-size: 0.75rem; vertical-align: middle; margin-left: 6px;">С ветвлением</span>
+                                @endif
                             </h3>
 
                             @if($isOwner)

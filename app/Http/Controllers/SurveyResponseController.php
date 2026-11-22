@@ -8,6 +8,7 @@ use App\Models\SurveyEntry;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -87,7 +88,15 @@ class SurveyResponseController extends Controller
         }
 
         $survey->load('questions.options');
-        $this->validateAnswers($request, $survey);
+
+        if ($survey->isBranched()) {
+            $activeQuestions = $survey->resolveBranchedPath($request->input('answers', []));
+            $this->validateAnswers($request, $activeQuestions);
+            $validQuestionIds = $activeQuestions->pluck('id')->all();
+        } else {
+            $this->validateAnswers($request, $survey->questions);
+            $validQuestionIds = $survey->questions->pluck('id')->all();
+        }
 
         $duration = 0;
         $sessionKey = 'survey_start_' . $survey->id;
@@ -97,14 +106,12 @@ class SurveyResponseController extends Controller
             session()->forget($sessionKey);
         }
 
-        $entry = DB::transaction(function () use ($request, $survey, $duration) {
+        $entry = DB::transaction(function () use ($request, $survey, $duration, $validQuestionIds) {
             $entry = SurveyEntry::create([
                 'survey_id' => $survey->id,
                 'user_id' => Auth::id(),
                 'duration' => $duration,
             ]);
-
-            $validQuestionIds = $survey->questions->pluck('id')->all();
 
             foreach ($request->input('answers', []) as $questionId => $answerValue) {
                 if (!in_array((int) $questionId, $validQuestionIds, true)) {
@@ -206,12 +213,12 @@ class SurveyResponseController extends Controller
         }
     }
 
-    private function validateAnswers(Request $request, Survey $survey): void
+    private function validateAnswers(Request $request, Collection $questions): void
     {
         $rules = [];
         $messages = [];
 
-        foreach ($survey->questions as $question) {
+        foreach ($questions as $question) {
             $field = 'answers.' . $question->id;
             $fieldRules = [$question->is_required ? 'required' : 'nullable'];
 

@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSurveyBuilder();
     initResultsCharts();
     initCopyLinkButtons();
+    initBranchedSurvey();
 });
 
 function initAvatarAutoSubmit() {
@@ -109,22 +110,209 @@ function initSurveyBuilder() {
     };
 
     window.updateQuestionNumbers = function () {
-        surveyBuilder.querySelectorAll('.question-block').forEach((block, index) => {
+        const blocks = surveyBuilder.querySelectorAll('.question-block');
+        blocks.forEach((block, index) => {
             const numSpan = block.querySelector('.question-number');
             if (numSpan) numSpan.textContent = 'Вопрос ' + (index + 1);
+
+            const upBtn = block.querySelector('.btn-move-up');
+            const downBtn = block.querySelector('.btn-move-down');
+            if (upBtn) upBtn.disabled = index === 0;
+            if (downBtn) downBtn.disabled = index === blocks.length - 1;
         });
         window.checkEmptyState();
     };
 
-    window.addOption = function (btn) {
-        const container = btn.previousElementSibling;
-        const questionBlock = btn.closest('.question-block');
-        let uniqueId = container?.dataset?.uniqueId;
-        if (!uniqueId) {
-            const titleInput = questionBlock?.querySelector('input[name*="[title]"]');
-            const match = titleInput?.name.match(/questions\[([^\]]+)\]/);
-            uniqueId = match ? match[1] : ('new_' + (questionCounter++));
+    window.moveQuestion = function (btn, direction) {
+        const block = btn.closest('.question-block');
+        if (!block) return;
+
+        const sibling = direction === -1 ? block.previousElementSibling : block.nextElementSibling;
+        if (!sibling || !sibling.classList.contains('question-block')) return;
+
+        // Reset previous transition/transform/zIndex for rapid clicks
+        block.style.transition = '';
+        block.style.transform = '';
+        block.style.zIndex = '';
+        sibling.style.transition = '';
+        sibling.style.transform = '';
+        sibling.style.zIndex = '';
+
+        // First
+        const firstBlockRect = block.getBoundingClientRect();
+        const firstSiblingRect = sibling.getBoundingClientRect();
+
+        // DOM Swap
+        if (direction === -1) {
+            block.parentNode.insertBefore(block, sibling);
+        } else {
+            block.parentNode.insertBefore(sibling, block);
         }
+        window.updateQuestionNumbers();
+        window.syncBranchSelects();
+
+        // Last
+        const lastBlockRect = block.getBoundingClientRect();
+        const lastSiblingRect = sibling.getBoundingClientRect();
+
+        // Invert
+        const deltaBlockY = firstBlockRect.top - lastBlockRect.top;
+        const deltaSiblingY = firstSiblingRect.top - lastSiblingRect.top;
+
+        block.style.transition = 'none';
+        block.style.transform = `translate3d(0, ${deltaBlockY}px, 0)`;
+        block.style.zIndex = '5';
+
+        sibling.style.transition = 'none';
+        sibling.style.transform = `translate3d(0, ${deltaSiblingY}px, 0)`;
+
+        // Force reflow
+        void block.offsetHeight;
+
+        // Play
+        const flipTransition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+        block.style.transition = flipTransition;
+        block.style.transform = 'translate3d(0, 0, 0)';
+
+        sibling.style.transition = flipTransition;
+        sibling.style.transform = 'translate3d(0, 0, 0)';
+
+        let cleaned = false;
+        const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            block.style.transition = '';
+            block.style.transform = '';
+            block.style.zIndex = '';
+            sibling.style.transition = '';
+            sibling.style.transform = '';
+            sibling.style.zIndex = '';
+        };
+
+        block.addEventListener('transitionend', cleanup, { once: true });
+        setTimeout(cleanup, 320);
+
+        block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    window.syncBranchSelects = function () {
+        const blocks = Array.from(surveyBuilder.querySelectorAll('.question-block'));
+        const blockInfos = blocks.map((b, idx) => {
+            const key = b.dataset.questionKey || '';
+            const titleInput = b.querySelector('.q-title-input');
+            const title = titleInput?.value.trim() || `(без названия)`;
+            return {
+                block: b,
+                key,
+                index: idx,
+                number: idx + 1,
+                title,
+            };
+        });
+
+        blockInfos.forEach((info, i) => {
+            // Option branch selects
+            const optSelects = info.block.querySelectorAll('.option-branch-select');
+            optSelects.forEach((sel) => {
+                const currentVal = sel.value || sel.dataset.selected || '';
+                sel.innerHTML = '';
+
+                const defOpt = document.createElement('option');
+                defOpt.value = '';
+                defOpt.textContent = 'По умолчанию';
+                sel.appendChild(defOpt);
+
+                for (let j = i + 1; j < blockInfos.length; j++) {
+                    const opt = document.createElement('option');
+                    opt.value = blockInfos[j].key;
+                    const shortTitle = blockInfos[j].title.length > 24
+                        ? blockInfos[j].title.slice(0, 24) + '...'
+                        : blockInfos[j].title;
+                    opt.textContent = `→ Вопрос ${blockInfos[j].number}: ${shortTitle}`;
+                    sel.appendChild(opt);
+                }
+
+                const endOpt = document.createElement('option');
+                endOpt.value = 'end';
+                endOpt.textContent = '✓ Завершить опрос';
+                sel.appendChild(endOpt);
+
+                const availableVals = Array.from(sel.options).map((o) => o.value);
+                if (availableVals.includes(currentVal)) {
+                    sel.value = currentVal;
+                } else {
+                    sel.value = '';
+                }
+                sel.dataset.selected = sel.value;
+                sel.classList.toggle('has-branch', sel.value !== '');
+            });
+
+            // Question branch select
+            const qSelect = info.block.querySelector('.question-branch-select');
+            if (qSelect) {
+                const currentVal = qSelect.value || qSelect.dataset.selected || '';
+                qSelect.innerHTML = '';
+
+                const defOpt = document.createElement('option');
+                defOpt.value = '';
+                defOpt.textContent = 'Далее по порядку';
+                qSelect.appendChild(defOpt);
+
+                for (let j = i + 1; j < blockInfos.length; j++) {
+                    const opt = document.createElement('option');
+                    opt.value = blockInfos[j].key;
+                    const shortTitle = blockInfos[j].title.length > 24
+                        ? blockInfos[j].title.slice(0, 24) + '...'
+                        : blockInfos[j].title;
+                    opt.textContent = `→ Вопрос ${blockInfos[j].number}: ${shortTitle}`;
+                    qSelect.appendChild(opt);
+                }
+
+                const endOpt = document.createElement('option');
+                endOpt.value = 'end';
+                endOpt.textContent = '✓ Завершить опрос';
+                qSelect.appendChild(endOpt);
+
+                const availableVals = Array.from(qSelect.options).map((o) => o.value);
+                if (availableVals.includes(currentVal)) {
+                    qSelect.value = currentVal;
+                } else {
+                    qSelect.value = '';
+                }
+                qSelect.dataset.selected = qSelect.value;
+                qSelect.classList.toggle('has-branch', qSelect.value !== '');
+            }
+        });
+    };
+
+    window.setSurveyType = function (type) {
+        const isBranched = type === 'branched';
+        surveyBuilder.classList.toggle('is-branched-mode', isBranched);
+        const hint = document.getElementById('branch-hint');
+        if (hint) hint.style.display = isBranched ? 'block' : 'none';
+        document.querySelectorAll('.survey-type-option').forEach((el) => {
+            const input = el.querySelector('input[type="radio"]');
+            const active = input && input.value === type;
+            el.classList.toggle('active', active);
+            if (input && active) input.checked = true;
+        });
+        window.syncBranchSelects();
+    };
+
+    window.addOption = function (btn) {
+        const questionBlock = btn.closest('.question-block');
+        const container = questionBlock?.querySelector('.options-container');
+        if (!container) return;
+
+        let uniqueId = container.dataset.uniqueId;
+        if (!uniqueId) {
+            uniqueId = questionBlock?.dataset?.questionKey || ('new_' + (questionCounter++));
+            container.dataset.uniqueId = uniqueId;
+        }
+
+        const typeInput = questionBlock?.querySelector('input[name*="[type]"]');
+        const type = typeInput?.value || '';
+        const isBranchChoice = ['single_choice', 'dropdown'].includes(type);
 
         let optCounter = parseInt(container.dataset.optCounter || '0', 10) + 1;
         container.dataset.optCounter = optCounter;
@@ -132,15 +320,23 @@ function initSurveyBuilder() {
 
         const div = document.createElement('div');
         div.className = 'option-row';
-        div.style.cssText = 'display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;';
+        div.style.cssText = 'display:flex; align-items:flex-start; gap:8px; margin-bottom:6px;';
         div.innerHTML = `
-            <div style="width: 100%">
+            <div style="flex: 1;">
                 <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант" style="margin-bottom:0">
                 <div class="error-msg"></div>
             </div>
-            <button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>
+            ${isBranchChoice ? `
+                <select class="branch-select option-branch-select"
+                        name="questions[${uniqueId}][options][${optIndex}][next_target]"
+                        data-selected=""
+                        title="Куда перейти при выборе этого варианта">
+                </select>
+            ` : ''}
+            <button type="button" class="nav-link2" onclick="this.parentElement.remove(); window.syncBranchSelects();">-</button>
         `;
         container.appendChild(div);
+        window.syncBranchSelects();
     };
 
     const typeNames = {
@@ -152,9 +348,10 @@ function initSurveyBuilder() {
     };
 
     window.createQuestionBlock = function (type, data = null) {
-        const uniqueId = data?.id ? data.id : ('new_' + (questionCounter++));
+        const uniqueId = data?.form_key || (data?.id ? String(data.id) : ('new_' + (questionCounter++)));
         const div = document.createElement('div');
         div.className = 'question-block';
+        div.dataset.questionKey = uniqueId;
 
         const titleVal = data ? data.title : '';
         const imagePath = data ? data.image_path : null;
@@ -179,17 +376,35 @@ function initSurveyBuilder() {
         const imageError = getError('image');
         const optionsError = getError('options');
         const hiddenIdField = data?.id ? `<input type="hidden" name="questions[${uniqueId}][id]" value="${data.id}">` : '';
+        const qNextTarget = data?.next_target || '';
 
         let html = `
-            <div class="question-handle">:::</div>
-            <span class="question-number">Вопрос</span>
-            <span class="question-type-label">${escapeHtml(typeNames[type] || type)}</span>
-            <span class="btn-delete" onclick="this.parentElement.remove(); updateQuestionNumbers(); checkEmptyState();">Удалить</span>
+            <div class="question-block-header">
+                <div class="question-header-left">
+                    <div class="question-handle" title="Перетащите для изменения порядка">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                            <circle cx="5" cy="3" r="1.5"/>
+                            <circle cx="11" cy="3" r="1.5"/>
+                            <circle cx="5" cy="8" r="1.5"/>
+                            <circle cx="11" cy="8" r="1.5"/>
+                            <circle cx="5" cy="13" r="1.5"/>
+                            <circle cx="11" cy="13" r="1.5"/>
+                        </svg>
+                    </div>
+                    <span class="question-number">Вопрос</span>
+                    <span class="question-type-label">${escapeHtml(typeNames[type] || type)}</span>
+                </div>
+                <div class="question-block-actions">
+                    <button type="button" class="btn-move btn-move-up" onclick="window.moveQuestion(this, -1)" title="Сдвинуть вверх">↑</button>
+                    <button type="button" class="btn-move btn-move-down" onclick="window.moveQuestion(this, 1)" title="Сдвинуть вниз">↓</button>
+                    <button type="button" class="btn-delete" onclick="this.closest('.question-block').remove(); window.updateQuestionNumbers(); window.syncBranchSelects(); window.checkEmptyState();" title="Удалить вопрос">Удалить</button>
+                </div>
+            </div>
 
             <div class="question-content">
                 ${hiddenIdField}
                 <label>Заголовок вопроса <span style="color:red">*</span></label>
-                <input type="text" class="q-input validate-me ${questionTitleError ? 'input-error' : ''}"
+                <input type="text" class="q-input q-title-input validate-me ${questionTitleError ? 'input-error' : ''}"
                        name="questions[${uniqueId}][title]" value="${escapeHtml(titleVal)}" placeholder="Введите вопрос">
                 <div class="error-msg">${escapeHtml(questionTitleError)}</div>
 
@@ -207,7 +422,11 @@ function initSurveyBuilder() {
 
         if (['single_choice', 'multiple_choice', 'dropdown'].includes(type)) {
             let optCounter = 0;
-            const optionsToLoad = data?.options?.length ? data.options : [''];
+            const rawOptions = Array.isArray(data?.options)
+                ? data.options
+                : (data?.options && typeof data.options === 'object' ? Object.values(data.options) : []);
+            const optionsToLoad = rawOptions.length ? rawOptions : [''];
+            const isBranchChoice = ['single_choice', 'dropdown'].includes(type);
 
             let optionsHtml = '';
             optionsToLoad.forEach((opt) => {
@@ -215,10 +434,12 @@ function initSurveyBuilder() {
                 const optIndex = optCounter;
                 let optId = null;
                 let optText = '';
+                let optNextTarget = '';
 
                 if (typeof opt === 'object' && opt !== null) {
                     optId = opt.id || null;
                     optText = opt.text !== undefined ? opt.text : (opt.option_text !== undefined ? opt.option_text : '');
+                    optNextTarget = opt.next_target || '';
                 } else {
                     optText = opt || '';
                 }
@@ -226,13 +447,20 @@ function initSurveyBuilder() {
                 const hiddenOptId = optId ? `<input type="hidden" name="questions[${uniqueId}][options][${optIndex}][id]" value="${optId}">` : '';
 
                 optionsHtml += `
-                    <div class="option-row" style="display:flex; align-items:flex-start; gap:10px; margin-bottom:5px;">
-                        <div style="width: 100%">
+                    <div class="option-row" style="display:flex; align-items:flex-start; gap:8px; margin-bottom:6px;">
+                        <div style="flex: 1;">
                             ${hiddenOptId}
-                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}">
+                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}" style="margin-bottom:0">
                             <div class="error-msg"></div>
                         </div>
-                        ${optCounter > 1 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove()">-</button>` : ''}
+                        ${isBranchChoice ? `
+                            <select class="branch-select option-branch-select"
+                                    name="questions[${uniqueId}][options][${optIndex}][next_target]"
+                                    data-selected="${escapeHtml(optNextTarget)}"
+                                    title="Куда перейти при выборе этого варианта">
+                            </select>
+                        ` : ''}
+                        ${optCounter > 1 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove(); window.syncBranchSelects();">-</button>` : ''}
                     </div>`;
             });
 
@@ -242,40 +470,130 @@ function initSurveyBuilder() {
             html += `<div style="margin: 15px 0; background: var(--input-bg); padding: 10px; border: 1px dashed var(--brand-purple-border); color: var(--text-muted);">Разрешены стандартные форматы (до 2 МБ).</div>`;
         }
 
+        const isChoiceWithBranch = ['single_choice', 'dropdown'].includes(type);
+        const branchLabel = isChoiceWithBranch ? 'Если переход не задан:' : 'После ответа:';
+
         html += `
-                <div style="margin-top: 15px;">
-                    <label>
+                <div class="question-bottom-row">
+                    <label class="required-checkbox-label" style="margin: 0; cursor: pointer;">
                         <input type="checkbox" name="questions[${uniqueId}][is_required]" value="1" ${data?.is_required ? 'checked' : ''}> Обязательный вопрос
                     </label>
+                    <div class="question-branch-footer">
+                        <span class="branch-footer-label">${branchLabel}</span>
+                        <select class="branch-select question-branch-select"
+                                name="questions[${uniqueId}][next_target]"
+                                data-selected="${escapeHtml(qNextTarget)}"
+                                title="Куда перейти после этого вопроса">
+                        </select>
+                    </div>
                 </div>
             </div>
         `;
 
         div.innerHTML = html;
+
+        const titleInput = div.querySelector('.q-title-input');
+        if (titleInput) {
+            titleInput.addEventListener('input', () => window.syncBranchSelects());
+        }
+
         return div;
     };
 
     if (toolsList) {
+        let isDraggingTool = false;
+
         new Sortable(toolsList, {
             group: { name: 'shared', pull: 'clone', put: false },
             sort: false,
-            animation: 150,
-            onStart: () => { if (emptyState) emptyState.style.display = 'none'; },
-            onEnd: () => window.checkEmptyState(),
+            forceFallback: true,
+            fallbackOnBody: true,
+            fallbackTolerance: 4,
+            animation: 220,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            swapThreshold: 0.65,
+            ghostClass: 'sortable-ghost',
+            chosenClass: 'sortable-chosen',
+            dragClass: 'sortable-drag',
+            fallbackClass: 'sortable-fallback',
+            onStart: () => {
+                isDraggingTool = true;
+                if (emptyState) emptyState.style.display = 'none';
+                surveyBuilder.classList.add('is-dragover');
+            },
+            onEnd: () => {
+                surveyBuilder.classList.remove('is-dragover');
+                window.checkEmptyState();
+                setTimeout(() => { isDraggingTool = false; }, 120);
+            },
+        });
+
+        toolsList.querySelectorAll('.tool-item').forEach((item) => {
+            item.addEventListener('click', () => {
+                if (isDraggingTool) return;
+                const type = item.getAttribute('data-type');
+                if (!type) return;
+                if (emptyState) emptyState.style.display = 'none';
+                const newBlock = window.createQuestionBlock(type);
+                newBlock.classList.add('question-appear');
+                newBlock.addEventListener('animationend', () => {
+                    newBlock.classList.remove('question-appear');
+                }, { once: true });
+                surveyBuilder.appendChild(newBlock);
+                window.updateQuestionNumbers();
+                window.syncBranchSelects();
+                newBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const titleInput = newBlock.querySelector('.q-title-input');
+                if (titleInput) titleInput.focus();
+            });
         });
     }
 
     new Sortable(surveyBuilder, {
         group: 'shared',
+        draggable: '.question-block, .tool-item',
+        filter: '.empty-state',
         handle: '.question-handle',
-        animation: 150,
-        onAdd: (evt) => {
-            const type = evt.item.getAttribute('data-type');
-            evt.item.replaceWith(window.createQuestionBlock(type));
-            window.updateQuestionNumbers();
+        forceFallback: true,
+        fallbackOnBody: true,
+        fallbackTolerance: 4,
+        animation: 260,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        invertSwap: true,
+        swapThreshold: 0.65,
+        invertedSwapThreshold: 0.65,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        dragClass: 'sortable-drag',
+        fallbackClass: 'sortable-fallback',
+        onStart: () => {
+            document.body.classList.add('is-sorting');
         },
-        onUpdate: () => window.updateQuestionNumbers(),
-        onRemove: () => window.checkEmptyState(),
+        onEnd: () => {
+            document.body.classList.remove('is-sorting');
+        },
+        onAdd: (evt) => {
+            surveyBuilder.classList.remove('is-dragover');
+            const type = evt.item.getAttribute('data-type');
+            const newBlock = window.createQuestionBlock(type);
+            newBlock.classList.add('question-appear');
+            newBlock.addEventListener('animationend', () => {
+                newBlock.classList.remove('question-appear');
+            }, { once: true });
+            evt.item.replaceWith(newBlock);
+            window.updateQuestionNumbers();
+            window.syncBranchSelects();
+            const titleInput = newBlock.querySelector('.q-title-input');
+            if (titleInput) titleInput.focus();
+        },
+        onUpdate: () => {
+            window.updateQuestionNumbers();
+            window.syncBranchSelects();
+        },
+        onRemove: () => {
+            window.checkEmptyState();
+            window.syncBranchSelects();
+        },
     });
 
     document.addEventListener('click', (e) => {
@@ -372,9 +690,14 @@ function initSurveyBuilder() {
                 }
             }
 
-            if (endDateInput && foreverCheckbox && !foreverCheckbox.checked && !endDateInput.value.trim()) {
-                showError(endDateInput, 'Дата окончания обязательна.');
-                isValid = false;
+            if (endDateInput && foreverCheckbox && !foreverCheckbox.checked) {
+                if (!endDateInput.value.trim()) {
+                    showError(endDateInput, 'Дата окончания обязательна.');
+                    isValid = false;
+                } else if (startDateInput && startDateInput.value.trim() && endDateInput.value <= startDateInput.value) {
+                    showError(endDateInput, 'Дата окончания должна быть позже даты начала.');
+                    isValid = false;
+                }
             }
 
             const questions = surveyBuilder.querySelectorAll('.question-block');
@@ -400,12 +723,33 @@ function initSurveyBuilder() {
     }
 
     if (config.savedQuestions?.length) {
+        let maxNewNum = 0;
+        config.savedQuestions.forEach((q) => {
+            const match = String(q.form_key || '').match(/^new_(\d+)$/);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (num > maxNewNum) maxNewNum = num;
+            }
+        });
+        if (maxNewNum >= questionCounter) {
+            questionCounter = maxNewNum + 1;
+        }
+
         if (emptyState) emptyState.style.display = 'none';
         config.savedQuestions.forEach((q) => {
             surveyBuilder.appendChild(window.createQuestionBlock(q.type, q));
         });
         window.updateQuestionNumbers();
     }
+
+    window.setSurveyType(config.surveyType || 'linear');
+
+    document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('branch-select')) {
+            e.target.dataset.selected = e.target.value;
+            e.target.classList.toggle('has-branch', e.target.value !== '');
+        }
+    });
 }
 
 function getChartThemeColors() {
@@ -602,4 +946,286 @@ function initCopyLinkButtons() {
             }
         });
     });
+}
+
+function initBranchedSurvey() {
+    const config = window.branchedSurveyConfig;
+    if (!config || !config.questions || !config.questions.length) return;
+
+    const form = document.getElementById('branched-survey-form');
+    if (!form) return;
+
+    const questionsMap = new Map();
+    config.questions.forEach((q, idx) => {
+        questionsMap.set(q.id, { ...q, orderIndex: idx });
+    });
+    const orderedIds = config.questions.map((q) => q.id);
+
+    const cards = Array.from(form.querySelectorAll('.question-card[data-question-id]'));
+    const cardsMap = new Map();
+    cards.forEach((card) => {
+        cardsMap.set(parseInt(card.dataset.questionId, 10), card);
+    });
+
+    const prevBtn = document.getElementById('branch-prev-btn');
+    const nextBtn = document.getElementById('branch-next-btn');
+    const submitBtn = document.getElementById('branch-submit-btn');
+    const previewEnd = document.getElementById('branch-preview-end');
+    const restartBtn = document.getElementById('branch-restart-btn');
+    const stepNum = document.getElementById('branch-step-num');
+    const progressFill = document.getElementById('branch-progress-fill');
+
+    let history = [orderedIds[0]];
+    let currentId = orderedIds[0];
+
+    function getNextTarget(qId) {
+        const q = questionsMap.get(qId);
+        if (!q) return 'end';
+        const card = cardsMap.get(qId);
+
+        if (['single_choice', 'dropdown'].includes(q.type) && card) {
+            let chosenVal = null;
+            if (q.type === 'single_choice') {
+                const checked = card.querySelector(`input[name="answers[${qId}]"]:checked`);
+                if (checked) chosenVal = checked.value;
+            } else if (q.type === 'dropdown') {
+                const sel = card.querySelector(`select[name="answers[${qId}]"]`);
+                if (sel && sel.value) chosenVal = sel.value;
+            }
+
+            if (chosenVal && q.options) {
+                const opt = q.options.find((o) => String(o.id) === String(chosenVal));
+                if (opt) {
+                    if (opt.ends_survey) return 'end';
+                    if (opt.next_question_id && questionsMap.has(opt.next_question_id)) {
+                        return opt.next_question_id;
+                    }
+                }
+            }
+        }
+
+        if (q.ends_survey) return 'end';
+        if (q.next_question_id && questionsMap.has(q.next_question_id)) {
+            return q.next_question_id;
+        }
+
+        const curIdx = q.orderIndex;
+        if (curIdx + 1 < orderedIds.length) {
+            return orderedIds[curIdx + 1];
+        }
+
+        return 'end';
+    }
+
+    function validateCurrentStep() {
+        const q = questionsMap.get(currentId);
+        const card = cardsMap.get(currentId);
+        if (!q || !card) return true;
+
+        const errorBox = card.querySelector('.js-step-error');
+        if (errorBox) {
+            errorBox.style.display = 'none';
+            errorBox.textContent = '';
+        }
+
+        if (!q.is_required) return true;
+
+        let hasAnswer = false;
+        if (q.type === 'single_choice') {
+            hasAnswer = !!card.querySelector(`input[name="answers[${currentId}]"]:checked`);
+        } else if (q.type === 'multiple_choice') {
+            hasAnswer = !!card.querySelector(`input[name="answers[${currentId}][]"]:checked`);
+        } else if (q.type === 'dropdown') {
+            const sel = card.querySelector(`select[name="answers[${currentId}]"]`);
+            hasAnswer = !!(sel && sel.value);
+        } else if (q.type === 'text_input') {
+            const ta = card.querySelector(`textarea[name="answers[${currentId}]"]`);
+            hasAnswer = !!(ta && ta.value.trim());
+        } else if (q.type === 'file_upload') {
+            const fi = card.querySelector(`input[name="answers[${currentId}]"]`);
+            hasAnswer = !!(fi && fi.files && fi.files.length > 0);
+        }
+
+        if (!hasAnswer) {
+            if (errorBox) {
+                errorBox.textContent = 'Этот вопрос обязателен для ответа.';
+                errorBox.style.display = 'block';
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    function updateProgress(isEnd) {
+        if (!progressFill) return;
+        if (isEnd) {
+            progressFill.style.width = '100%';
+        } else {
+            const stepIndex = history.indexOf(currentId);
+            const stepNumber = stepIndex >= 0 ? stepIndex + 1 : 1;
+            const pct = Math.min(100, Math.round((stepNumber / orderedIds.length) * 100));
+            progressFill.style.width = Math.max(20, pct) + '%';
+        }
+    }
+
+    function updateNavButtons() {
+        const nextTarget = getNextTarget(currentId);
+        const isEnd = nextTarget === 'end';
+        updateProgress(isEnd);
+
+        if (isEnd) {
+            if (nextBtn) nextBtn.style.display = 'none';
+            if (!config.isPreview) {
+                if (submitBtn) submitBtn.style.display = 'inline-block';
+            } else {
+                if (previewEnd) previewEnd.style.display = 'inline-flex';
+            }
+        } else {
+            if (nextBtn) nextBtn.style.display = 'inline-block';
+            if (submitBtn) submitBtn.style.display = 'none';
+            if (previewEnd) previewEnd.style.display = 'none';
+        }
+    }
+
+    function updateView() {
+        cards.forEach((card) => {
+            const cid = parseInt(card.dataset.questionId, 10);
+            if (cid === currentId) {
+                card.style.display = 'block';
+                card.classList.remove('branch-card-active');
+                void card.offsetWidth;
+                card.classList.add('branch-card-active');
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        const stepIndex = history.indexOf(currentId);
+        const stepNumber = stepIndex >= 0 ? stepIndex + 1 : 1;
+        if (stepNum) stepNum.textContent = stepNumber;
+
+        if (prevBtn) {
+            prevBtn.style.display = history.length > 1 ? 'inline-block' : 'none';
+        }
+
+        updateNavButtons();
+    }
+
+    form.addEventListener('change', (e) => {
+        const card = e.target.closest('.question-card');
+        if (card && parseInt(card.dataset.questionId, 10) === currentId) {
+            const errorBox = card.querySelector('.js-step-error');
+            if (errorBox) errorBox.style.display = 'none';
+            updateNavButtons();
+        }
+    });
+
+    form.addEventListener('input', (e) => {
+        const card = e.target.closest('.question-card');
+        if (card && parseInt(card.dataset.questionId, 10) === currentId) {
+            const errorBox = card.querySelector('.js-step-error');
+            if (errorBox) errorBox.style.display = 'none';
+            updateNavButtons();
+        }
+    });
+
+    function advanceStep() {
+        if (!validateCurrentStep()) return false;
+        const nextTarget = getNextTarget(currentId);
+        if (nextTarget !== 'end') {
+            history.push(nextTarget);
+            currentId = nextTarget;
+            updateView();
+            window.scrollTo({ top: form.offsetTop - 80, behavior: 'smooth' });
+            return true;
+        }
+        return false;
+    }
+
+    form.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+            if (getNextTarget(currentId) !== 'end') {
+                e.preventDefault();
+                advanceStep();
+            }
+        }
+    });
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            advanceStep();
+        });
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            if (history.length > 1) {
+                history.pop();
+                currentId = history[history.length - 1];
+                updateView();
+                window.scrollTo({ top: form.offsetTop - 80, behavior: 'smooth' });
+            }
+        });
+    }
+
+    if (restartBtn) {
+        restartBtn.addEventListener('click', () => {
+            form.reset();
+            history = [orderedIds[0]];
+            currentId = orderedIds[0];
+            updateView();
+        });
+    }
+
+    form.addEventListener('submit', (e) => {
+        if (getNextTarget(currentId) !== 'end') {
+            e.preventDefault();
+            advanceStep();
+            return;
+        }
+
+        if (!validateCurrentStep()) {
+            e.preventDefault();
+            return;
+        }
+
+        // Disable all inputs of questions that are NOT in history
+        cards.forEach((card) => {
+            const cid = parseInt(card.dataset.questionId, 10);
+            const isVisited = history.includes(cid);
+            card.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = !isVisited;
+            });
+        });
+    });
+
+    // If server errors exist on page load, locate first card with error
+    const cardWithError = cards.find((c) => c.querySelector('.error-message:not(.js-step-error)'));
+    if (cardWithError) {
+        const errId = parseInt(cardWithError.dataset.questionId, 10);
+        if (errId && questionsMap.has(errId)) {
+            const rebuiltHistory = [];
+            const visited = new Set();
+            let stepId = orderedIds[0];
+
+            while (stepId && stepId !== 'end' && !visited.has(stepId)) {
+                visited.add(stepId);
+                rebuiltHistory.push(stepId);
+                if (stepId === errId) break;
+                stepId = getNextTarget(stepId);
+            }
+
+            if (rebuiltHistory.includes(errId)) {
+                const targetIdx = rebuiltHistory.indexOf(errId);
+                history = rebuiltHistory.slice(0, targetIdx + 1);
+                currentId = errId;
+            } else {
+                history = [orderedIds[0]];
+                currentId = orderedIds[0];
+            }
+        }
+    }
+
+    updateView();
 }

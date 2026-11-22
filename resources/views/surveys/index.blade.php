@@ -67,9 +67,16 @@
                         <div class="survey-header">
                             <div>
                                 <h3>
-                                    <a href="{{ request()->has('my') ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'my']) : route('surveys.show', $survey) }}">
-                                        {{ $survey->title }}
-                                    </a>
+                                    @if(!request()->has('my') && $isCompleted && !Auth::check())
+                                        <span>{{ $survey->title }}</span>
+                                    @else
+                                        <a href="{{ request()->has('my') ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'my']) : route('surveys.show', $survey) }}">
+                                            {{ $survey->title }}
+                                        </a>
+                                    @endif
+                                    @if($survey->isBranched())
+                                        <span class="badge badge-purple" style="font-size: 0.75rem; vertical-align: middle; margin-left: 6px;">С ветвлением</span>
+                                    @endif
                                 </h3>
 
                                 @if(request()->has('my'))

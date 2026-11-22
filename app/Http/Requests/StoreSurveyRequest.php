@@ -32,6 +32,7 @@ class StoreSurveyRequest extends FormRequest
 
         return [
             'title' => ['required', 'string', 'max:255'],
+            'survey_type' => ['nullable', Rule::in(Survey::TYPES)],
             'access_type' => ['required', Rule::in(['public', 'registered', 'link'])],
             'start_date' => $startDateRules,
             'is_infinite' => ['boolean'],
@@ -41,11 +42,13 @@ class StoreSurveyRequest extends FormRequest
             'questions.*.title' => ['required', 'string', 'max:500'],
             'questions.*.type' => ['required', Rule::in(Question::TYPES)],
             'questions.*.is_required' => ['nullable'],
+            'questions.*.next_target' => ['nullable', 'string', 'max:64'],
             'questions.*.image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,svg', 'max:2048'],
             'questions.*.image_deleted' => ['nullable', Rule::in(['0', '1'])],
             'questions.*.options' => ['nullable', 'array'],
             'questions.*.options.*.id' => ['nullable', 'integer'],
             'questions.*.options.*.text' => ['nullable', 'string', 'max:255'],
+            'questions.*.options.*.next_target' => ['nullable', 'string', 'max:64'],
         ];
     }
 

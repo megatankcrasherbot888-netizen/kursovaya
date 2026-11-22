@@ -39,7 +39,7 @@
                 </div>
                 <div class="stat-card">
                     <h3>{{ $stats['avg_time'] }}</h3>
-                    <p>Среднее время (мин:сек)</p>
+                    <p>Среднее время</p>
                 </div>
 
                 <div class="stat-card stat-card-wide">

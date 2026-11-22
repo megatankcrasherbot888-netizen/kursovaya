@@ -49,7 +49,12 @@
                 <tbody>
                 @forelse($surveys as $survey)
                     <tr>
-                        <td style="font-weight: 600;">{{ $survey->title }}</td>
+                        <td style="font-weight: 600;">
+                            {{ $survey->title }}
+                            @if($survey->isBranched())
+                                <span class="badge badge-purple" style="font-size: 0.75rem; vertical-align: middle; margin-left: 6px;">С ветвлением</span>
+                            @endif
+                        </td>
                         <td>
                             <a href="{{ route('admin.users', ['search' => $survey->user->name]) }}"
                                style="font-weight: 700; color: {{ $survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
@@ -74,7 +79,7 @@
                                 <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2" target="_blank">
                                     Результаты
                                 </a>
-                                <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1">
+                                <a href="{{ route('surveys.create', ['edit' => $survey->id, 'from' => 'admin']) }}" class="nav-link1">
                                     Редактировать
                                 </a>
                                 <form action="{{ route('admin.survey.toggle_block', $survey) }}" method="POST">

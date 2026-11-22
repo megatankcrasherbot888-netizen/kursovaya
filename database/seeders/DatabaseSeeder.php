@@ -191,8 +191,128 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // ==========================================
+        // Опрос 2: Демонстрационный опрос с ветвлением
+        // ==========================================
+        $branchedSurvey = Survey::create([
+            'user_id' => $admin->id,
+            'title' => 'Подбор формата цифровых сервисов (опрос с ветвлением)',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subDays(3),
+            'end_date' => null,
+            'views' => 15,
+        ]);
+
+        $bq1 = Question::create([
+            'survey_id' => $branchedSurvey->id,
+            'title' => 'Вы уже пользовались нашим мобильным приложением?',
+            'type' => 'single_choice',
+            'order' => 1,
+            'is_required' => true,
+        ]);
+
+        $bq2 = Question::create([
+            'survey_id' => $branchedSurvey->id,
+            'title' => 'Что вам больше всего нравится в мобильном приложении?',
+            'type' => 'single_choice',
+            'order' => 2,
+            'is_required' => true,
+        ]);
+
+        $bq3 = Question::create([
+            'survey_id' => $branchedSurvey->id,
+            'title' => 'Что мешает вам перейти на мобильное приложение?',
+            'type' => 'text_input',
+            'order' => 3,
+            'is_required' => true,
+        ]);
+
+        $bq4 = Question::create([
+            'survey_id' => $branchedSurvey->id,
+            'title' => 'Дополнительные пожелания для нашей команды:',
+            'type' => 'text_input',
+            'order' => 4,
+            'is_required' => false,
+            'ends_survey' => true,
+        ]);
+
+        // Варианты и переходы для BQ1
+        $bq1_opt1 = QuestionOption::create([
+            'question_id' => $bq1->id,
+            'option_text' => 'Да, пользуюсь регулярно',
+            'next_question_id' => $bq2->id,
+        ]);
+        $bq1_opt2 = QuestionOption::create([
+            'question_id' => $bq1->id,
+            'option_text' => 'Нет, использую только сайт',
+            'next_question_id' => $bq3->id,
+        ]);
+        $bq1_opt3 = QuestionOption::create([
+            'question_id' => $bq1->id,
+            'option_text' => 'Не пользуюсь вашими сервисами',
+            'ends_survey' => true,
+        ]);
+
+        // Варианты для BQ2 и переход на BQ4
+        $bq2_opt1 = QuestionOption::create(['question_id' => $bq2->id, 'option_text' => 'Скорость работы']);
+        $bq2_opt2 = QuestionOption::create(['question_id' => $bq2->id, 'option_text' => 'Удобный дизайн']);
+        $bq2_opt3 = QuestionOption::create(['question_id' => $bq2->id, 'option_text' => 'Уведомления']);
+        $bq2->update(['next_question_id' => $bq4->id]);
+
+        // Переход BQ3 на BQ4
+        $bq3->update(['next_question_id' => $bq4->id]);
+
+        // Ответы участников на опрос с ветвлением
+        // Прохождение 1: BQ1 (Да) -> BQ2 (Скорость работы) -> BQ4 ("Отличный сервис!")
+        $bEntry1 = SurveyEntry::create([
+            'survey_id' => $branchedSurvey->id,
+            'user_id' => $passer1->id,
+            'duration' => 55,
+            'created_at' => $now->copy()->subDays(2)->addHours(11),
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry1->id,
+            'question_id' => $bq1->id,
+            'value' => (string) $bq1_opt1->id,
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry1->id,
+            'question_id' => $bq2->id,
+            'value' => (string) $bq2_opt1->id,
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry1->id,
+            'question_id' => $bq4->id,
+            'value' => 'Отличный сервис!',
+        ]);
+
+        // Прохождение 2: BQ1 (Нет) -> BQ3 ("Привык работать с ПК") -> BQ4 ("Сделайте темную тему")
+        $bEntry2 = SurveyEntry::create([
+            'survey_id' => $branchedSurvey->id,
+            'user_id' => $passer2->id,
+            'duration' => 75,
+            'created_at' => $now->copy()->subDays(1)->addHours(15),
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry2->id,
+            'question_id' => $bq1->id,
+            'value' => (string) $bq1_opt2->id,
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry2->id,
+            'question_id' => $bq3->id,
+            'value' => 'Привык работать с ПК',
+        ]);
+        QuestionAnswer::create([
+            'survey_entry_id' => $bEntry2->id,
+            'question_id' => $bq4->id,
+            'value' => 'Сделайте темную тему',
+        ]);
+
         if (method_exists($this, 'command')) {
-            $this->command->info('Опрос успешно заполнен 4 тестовыми ответами с точными датами активности.');
+            $this->command->info('Опросы успешно созданы и заполнены тестовыми ответами.');
         }
     }
 }

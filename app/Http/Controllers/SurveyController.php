@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSurveyRequest;
 use App\Models\Question;
+use App\Models\QuestionOption;
 use App\Models\Survey;
 use App\Models\SurveyEntry;
 use App\Services\SurveyStatsService;
@@ -99,7 +100,7 @@ class SurveyController extends Controller
     {
         $this->saveSurvey($request, $survey);
 
-        $targetRoute = Auth::user()->is_admin
+        $targetRoute = (Auth::user()->is_admin && $request->input('from') === 'admin')
             ? route('admin.surveys')
             : route('surveys.index', ['my' => 1]);
 
@@ -147,6 +148,7 @@ class SurveyController extends Controller
         return DB::transaction(function () use ($request, $survey) {
             $attributes = [
                 'title' => $request->input('title'),
+                'survey_type' => $request->input('survey_type', 'linear'),
                 'access_type' => $request->input('access_type'),
                 'start_date' => $request->input('start_date'),
                 'end_date' => $request->boolean('is_infinite') ? null : $request->input('end_date'),
@@ -177,6 +179,12 @@ class SurveyController extends Controller
                 }
                 $removed->delete();
             }
+
+            $formKeyToQuestionId = [];
+            $questionOrderMap = [];
+            $questionTargets = [];
+            $optionTargets = [];
+            $createdUpdatedQuestions = [];
 
             $order = 0;
             foreach ($questionsData as $key => $qData) {
@@ -214,6 +222,12 @@ class SurveyController extends Controller
                     $question = $survey->questions()->create($saveData);
                 }
 
+                $formKeyToQuestionId[(string) $key] = $question->id;
+                $formKeyToQuestionId[(string) $question->id] = $question->id;
+                $questionOrderMap[$question->id] = $question->order;
+                $questionTargets[$question->id] = (string) ($qData['next_target'] ?? '');
+                $createdUpdatedQuestions[] = $question;
+
                 if (in_array($qData['type'], Question::CHOICE_TYPES, true)) {
                     $existingOptions = $question->options()->get()->keyBy('id');
                     $keptOptionIds = [];
@@ -230,11 +244,14 @@ class SurveyController extends Controller
 
                         if ($optId && isset($existingOptions[$optId])) {
                             $existingOptions[$optId]->update(['option_text' => $text]);
+                            $savedOption = $existingOptions[$optId];
                             $keptOptionIds[] = (int) $optId;
                         } else {
-                            $newOption = $question->options()->create(['option_text' => $text]);
-                            $keptOptionIds[] = (int) $newOption->id;
+                            $savedOption = $question->options()->create(['option_text' => $text]);
+                            $keptOptionIds[] = (int) $savedOption->id;
                         }
+
+                        $optionTargets[$savedOption->id] = (string) (is_array($opt) ? ($opt['next_target'] ?? '') : '');
                     }
 
                     $removedOptions = $existingOptions->except($keptOptionIds);
@@ -265,6 +282,47 @@ class SurveyController extends Controller
                         $question->options()->delete();
                     }
                 }
+            }
+
+            // Проход 2: Сохранение переходов
+            if ($survey->isBranched()) {
+                foreach ($createdUpdatedQuestions as $question) {
+                    $target = $questionTargets[$question->id] ?? '';
+                    if ($target === 'end') {
+                        $question->update(['ends_survey' => true, 'next_question_id' => null]);
+                    } elseif ($target === '' || $target === 'next') {
+                        $question->update(['ends_survey' => false, 'next_question_id' => null]);
+                    } else {
+                        $targetId = $formKeyToQuestionId[$target] ?? null;
+                        if ($targetId && isset($questionOrderMap[$targetId]) && $questionOrderMap[$targetId] > $questionOrderMap[$question->id]) {
+                            $question->update(['ends_survey' => false, 'next_question_id' => $targetId]);
+                        } else {
+                            $question->update(['ends_survey' => false, 'next_question_id' => null]);
+                        }
+                    }
+
+                    if (in_array($question->type, Question::CHOICE_TYPES, true)) {
+                        foreach ($question->options()->get() as $option) {
+                            $optTarget = $optionTargets[$option->id] ?? '';
+                            if ($optTarget === 'end') {
+                                $option->update(['ends_survey' => true, 'next_question_id' => null]);
+                            } elseif ($optTarget === '' || $optTarget === 'next') {
+                                $option->update(['ends_survey' => false, 'next_question_id' => null]);
+                            } else {
+                                $targetId = $formKeyToQuestionId[$optTarget] ?? null;
+                                if ($targetId && isset($questionOrderMap[$targetId]) && $questionOrderMap[$targetId] > $questionOrderMap[$question->id]) {
+                                    $option->update(['ends_survey' => false, 'next_question_id' => $targetId]);
+                                } else {
+                                    $option->update(['ends_survey' => false, 'next_question_id' => null]);
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                $surveyQuestionIds = $survey->questions()->pluck('id');
+                Question::whereIn('id', $surveyQuestionIds)->update(['next_question_id' => null, 'ends_survey' => false]);
+                QuestionOption::whereIn('question_id', $surveyQuestionIds)->update(['next_question_id' => null, 'ends_survey' => false]);
             }
 
             return $survey;
