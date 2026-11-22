@@ -11,20 +11,32 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $sourceAvatar = database_path('seeders/assets/admin_avatar.jpg');
+        $targetAvatarPath = 'avatars/admin.jpg';
+
+        if (file_exists($sourceAvatar)) {
+            Storage::disk('public')->put($targetAvatarPath, file_get_contents($sourceAvatar));
+        }
+
         $admin = User::firstOrCreate(
             ['email' => 'admin@admin.com'],
             [
                 'name' => 'ADMIN😎😎😎',
                 'password' => Hash::make('123456789'),
                 'is_admin' => true,
-                'avatar_path' => 'avatars/admin.png',
+                'avatar_path' => $targetAvatarPath,
             ]
         );
+
+        if (empty($admin->avatar_path) || $admin->avatar_path !== $targetAvatarPath || !Storage::disk('public')->exists($admin->avatar_path)) {
+            $admin->update(['avatar_path' => $targetAvatarPath]);
+        }
 
 
         $passer1 = User::firstOrCreate(
