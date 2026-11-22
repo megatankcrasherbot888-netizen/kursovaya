@@ -19,6 +19,7 @@
                     @auth
                         <a href="{{ route('user.profile', Auth::user()) }}">Профиль</a>
                         <a href="{{ route('profile.edit') }}">Личный кабинет</a>
+                        <a href="{{ route('billing.index') }}">Подписка и доход</a>
                     @endauth
                     @guest
                         <a href="{{ route('login') }}">Вход</a>

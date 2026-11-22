@@ -258,6 +258,8 @@ class SurveyWorkflowTest extends TestCase
         Queue::fake();
 
         $creator = User::factory()->create();
+        $creator->pro_expires_at = now()->addMonth();
+        $creator->save();
 
         $survey = Survey::create([
             'user_id' => $creator->id,
@@ -306,6 +308,9 @@ class SurveyWorkflowTest extends TestCase
         ]);
 
         $creator = User::factory()->create();
+        $creator->pro_expires_at = now()->addMonth();
+        $creator->save();
+
         $survey = Survey::create([
             'user_id' => $creator->id,
             'title' => 'GigaChat Report Survey',
@@ -337,6 +342,9 @@ class SurveyWorkflowTest extends TestCase
         Cache::flush();
 
         $creator = User::factory()->create();
+        $creator->pro_expires_at = now()->addMonth();
+        $creator->save();
+
         $survey = Survey::create([
             'user_id' => $creator->id,
             'title' => 'Missing Key Survey',

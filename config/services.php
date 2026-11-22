@@ -43,4 +43,11 @@ return [
         'verify_ssl' => filter_var(env('GIGACHAT_VERIFY_SSL', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
+    'yookassa' => [
+        'mode'       => env('YOOKASSA_MODE', 'auto'), // auto, yookassa, mock
+        'shop_id'    => env('YOOKASSA_SHOP_ID', '1540156'),
+        'secret_key' => env('YOOKASSA_SECRET_KEY'),
+        'api_url'    => env('YOOKASSA_API_URL', 'https://api.yookassa.ru/v3'),
+    ],
+
 ];

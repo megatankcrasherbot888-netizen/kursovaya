@@ -13,6 +13,13 @@ class SurveyAiReportController extends Controller
     {
         abort_unless($survey->canBeManagedBy(Auth::user()), 403, 'Нет прав доступа к ИИ-отчету.');
 
+        if (!Auth::user()->hasPro()) {
+            return response()->json([
+                'status' => 'failed',
+                'message' => 'ИИ-аналитика GigaChat доступна по подписке SurveyHub Pro.',
+            ], 403);
+        }
+
         if ($survey->isReportPending() && $survey->updated_at && $survey->updated_at->gt(now()->subMinutes(3))) {
             return response()->json([
                 'status' => 'pending',

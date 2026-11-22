@@ -22,6 +22,9 @@
             <a href="{{ route('surveys.create') }}" class="nav-item {{ request()->routeIs('surveys.create') ? 'active' : '' }}">
                 Конструктор
             </a>
+            <a href="{{ route('billing.index') }}" class="nav-item {{ request()->routeIs('billing.*') ? 'active' : '' }}">
+                Подписка и доход
+            </a>
             @if(Auth::user()->is_admin)
                 <a href="{{ route('admin.surveys') }}" class="nav-item {{ request()->routeIs('admin.*') ? 'active' : '' }}">
                     Админ-панель
@@ -51,6 +54,9 @@
                 <span style="color: {{ Auth::user()->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
                     {{ Auth::user()->name }}
                 </span>
+                @if(Auth::user()->hasPro() && !Auth::user()->is_admin)
+                    <span class="badge-pro">PRO</span>
+                @endif
             </a>
             <a href="{{ route('profile.edit') }}" class="nav-link2" style="padding: 8px 14px;" title="Настройки аккаунта">
                 ⚙️

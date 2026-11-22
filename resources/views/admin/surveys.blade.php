@@ -14,6 +14,9 @@
                 <a href="{{ route('admin.users') }}" class="{{ request()->routeIs('admin.users') ? 'active' : '' }}">
                     Пользователи
                 </a>
+                <a href="{{ route('admin.finance') }}" class="{{ request()->routeIs('admin.finance') ? 'active' : '' }}">
+                    Финансы
+                </a>
             </div>
         </div>
 

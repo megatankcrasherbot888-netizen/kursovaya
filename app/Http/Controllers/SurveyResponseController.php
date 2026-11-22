@@ -154,6 +154,8 @@ class SurveyResponseController extends Controller
             return $entry;
         });
 
+        app(\App\Services\MonetizationService::class)->checkAndRewardSurvey($survey);
+
         if (Auth::check()) {
             $params = ['entry' => $entry->id];
             if ($request->has('from_profile')) {

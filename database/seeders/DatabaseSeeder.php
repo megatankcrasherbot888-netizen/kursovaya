@@ -311,6 +311,54 @@ class DatabaseSeeder extends Seeder
             'value' => 'Сделайте темную тему',
         ]);
 
+        // ==========================================
+        // Опрос 3: Демо-опрос монетизации (99/100)
+        // ==========================================
+        $monetizedSurvey = Survey::create([
+            'user_id' => $passer1->id,
+            'title' => 'Исследование привычек студентов в онлайн-обучении',
+            'access_type' => 'public',
+            'survey_type' => 'linear',
+            'is_infinite' => true,
+            'views' => 140,
+            'paid_milestones' => 0,
+            'start_date' => Carbon::now()->subDays(5),
+            'end_date' => null,
+        ]);
+
+        $mq1 = Question::create([
+            'survey_id' => $monetizedSurvey->id,
+            'title' => 'Сколько часов в день вы уделяете онлайн-обучению?',
+            'type' => 'single_choice',
+            'order' => 1,
+            'is_required' => true,
+        ]);
+        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Менее 1 часа']);
+        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => '1–3 часа']);
+        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Более 3 часов']);
+
+        Question::create([
+            'survey_id' => $monetizedSurvey->id,
+            'title' => 'Какие инструменты дистанционного обучения вы предпочитаете?',
+            'type' => 'text_input',
+            'order' => 2,
+            'is_required' => false,
+        ]);
+
+        // Создаем 99 верифицированных прохождений от passer2 (bulk insert)
+        $bulkEntries = [];
+        $seedNow = Carbon::now();
+        for ($i = 0; $i < 99; $i++) {
+            $bulkEntries[] = [
+                'survey_id' => $monetizedSurvey->id,
+                'user_id' => $passer2->id,
+                'duration' => rand(30, 90),
+                'created_at' => $seedNow->copy()->subMinutes(100 - $i),
+                'updated_at' => $seedNow->copy()->subMinutes(100 - $i),
+            ];
+        }
+        SurveyEntry::insert($bulkEntries);
+
         if (method_exists($this, 'command')) {
             $this->command->info('Опросы успешно созданы и заполнены тестовыми ответами.');
         }

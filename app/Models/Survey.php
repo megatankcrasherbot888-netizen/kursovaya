@@ -19,6 +19,7 @@ class Survey extends Model
         'end_date' => 'datetime',
         'is_infinite' => 'boolean',
         'is_blocked' => 'boolean',
+        'paid_milestones' => 'integer',
     ];
 
     public function isBranched(): bool
@@ -142,6 +143,11 @@ class Survey extends Model
     public function entries(): HasMany
     {
         return $this->hasMany(SurveyEntry::class);
+    }
+
+    public function balanceTransactions(): HasMany
+    {
+        return $this->hasMany(BalanceTransaction::class);
     }
 
     public function canBeManagedBy(?User $user): bool

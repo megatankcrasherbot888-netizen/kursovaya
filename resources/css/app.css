@@ -2284,3 +2284,907 @@ html[data-theme="dark"] .report-content strong {
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   МОНЕТИЗАЦИЯ, PRO-ПОДПИСКА И ФИНАНСЫ (PASS 2)
+   ========================================================================== */
+
+/* PRO бейдж в навигации и карточках */
+.badge-pro {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #FFC26D 0%, #F2A83B 100%);
+    color: #4A2E00;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 2px 8px rgba(242, 168, 59, 0.4);
+    margin-left: 6px;
+    vertical-align: middle;
+    line-height: 1.2;
+}
+
+.badge-gold {
+    background: rgba(255, 194, 109, 0.22);
+    color: #C68114;
+    border: 1px solid rgba(255, 194, 109, 0.5);
+}
+
+html[data-theme="dark"] .badge-gold {
+    background: rgba(255, 194, 109, 0.18);
+    color: #FFD28C;
+    border-color: rgba(255, 194, 109, 0.35);
+}
+
+.badge-success {
+    background: var(--color-success-light);
+    color: var(--color-success);
+    border: 1px solid rgba(48, 164, 108, 0.3);
+}
+
+.badge-danger {
+    background: var(--color-danger-light);
+    color: var(--color-danger);
+    border: 1px solid rgba(229, 72, 77, 0.3);
+}
+
+.badge-muted {
+    background: rgba(142, 134, 163, 0.14);
+    color: var(--text-muted);
+    border: 1px solid rgba(142, 134, 163, 0.25);
+}
+
+/* Контейнер страницы биллинга */
+.billing-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+}
+
+.billing-header {
+    margin-bottom: 28px;
+}
+
+.billing-header h1 {
+    font-size: 2.1rem;
+    font-weight: 800;
+    margin: 4px 0 8px;
+    color: var(--text-primary);
+}
+
+.billing-subtitle {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Верхняя сетка (Pro + Баланс) */
+.billing-top-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.billing-card {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+.billing-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.billing-card-header h2 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 6px 0 0;
+    color: var(--text-primary);
+}
+
+.billing-price-tag {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.billing-price-tag .price-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #966EBD;
+    display: block;
+    line-height: 1.1;
+}
+
+.billing-price-tag .price-period {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.billing-status-box {
+    background: rgba(150, 110, 189, 0.08);
+    border: 1px solid var(--brand-purple-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.status-box-label {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.pro-features-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pro-features-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    line-height: 1.45;
+}
+
+.feature-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(48, 164, 108, 0.16);
+    color: var(--color-success);
+    font-weight: 700;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.pro-footnote {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin: auto 0 20px;
+    line-height: 1.4;
+    padding-top: 10px;
+    border-top: 1px dashed var(--glass-border);
+}
+
+.billing-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.billing-cta-btn {
+    width: 100%;
+    padding: 13px 20px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 4px 14px rgba(150, 110, 189, 0.35);
+}
+
+.billing-balance-btn {
+    width: 100%;
+    padding: 11px 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+}
+
+.billing-balance-btn.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: rgba(142, 134, 163, 0.12);
+    border-color: rgba(142, 134, 163, 0.25);
+    color: var(--text-muted);
+}
+
+.balance-shortage-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 4px;
+    display: block;
+}
+
+.gateway-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 4px;
+}
+
+.admin-notice-box {
+    background: rgba(150, 110, 189, 0.12);
+    border: 1px solid var(--brand-purple-border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    margin-top: auto;
+}
+
+/* Блок метрик баланса */
+.reward-rate-badge {
+    background: linear-gradient(135deg, rgba(150, 110, 189, 0.18) 0%, rgba(255, 194, 109, 0.22) 100%);
+    border: 1px solid var(--brand-purple-border);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+}
+
+.balance-metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.balance-metric-card {
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+}
+
+html[data-theme="dark"] .balance-metric-card {
+    background: rgba(30, 24, 44, 0.65);
+    border-color: rgba(150, 110, 189, 0.2);
+}
+
+.balance-metric-card.primary .metric-number {
+    color: #966EBD;
+}
+
+/* «Байт»-блок: Накоплено в процессе (акцент на 0.50 ₽ / ответ) */
+.pending-bait-box {
+    background: linear-gradient(135deg, rgba(255, 194, 109, 0.18) 0%, rgba(150, 110, 189, 0.15) 100%) !important;
+    border: 1px solid rgba(255, 194, 109, 0.5) !important;
+    position: relative;
+    box-shadow: 0 4px 18px rgba(255, 194, 109, 0.15);
+}
+
+html[data-theme="dark"] .pending-bait-box {
+    background: linear-gradient(135deg, rgba(255, 194, 109, 0.14) 0%, rgba(150, 110, 189, 0.18) 100%) !important;
+    border-color: rgba(255, 194, 109, 0.35) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+
+.metric-caption {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.metric-number {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 6px;
+}
+
+.metric-number .currency {
+    font-size: 1.2rem;
+    font-weight: 600;
+    opacity: 0.85;
+}
+
+.metric-number.text-accent {
+    color: #E2931D;
+}
+
+html[data-theme="dark"] .metric-number.text-accent {
+    color: #FFC26D;
+}
+
+.metric-subtext {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-top: auto;
+}
+
+.payout-rules-note {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    background: rgba(150, 110, 189, 0.06);
+    border-left: 3px solid #966EBD;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-bottom: 18px;
+    line-height: 1.4;
+}
+
+/* Форма вывода средств */
+.payout-form-wrapper {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.payout-form-wrapper h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 12px;
+    color: var(--text-primary);
+}
+
+.payout-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.payout-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.payout-field-full {
+    grid-column: 1 / -1;
+}
+
+.payout-field label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.payout-submit-btn {
+    width: 100%;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+}
+
+.payout-threshold-hint {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: rgba(255, 194, 109, 0.12);
+    border: 1px solid rgba(255, 194, 109, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+}
+
+.payout-threshold-hint p {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.threshold-icon {
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+/* Секция: Монетизация моих опросов */
+.monetization-section {
+    padding: 26px 28px;
+    margin-bottom: 30px;
+}
+
+.section-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.section-title-row h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+    color: var(--text-primary);
+}
+
+.section-description {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.section-meta-count {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    background: rgba(150, 110, 189, 0.08);
+    border: 1px solid var(--brand-purple-border);
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+}
+
+.monetization-surveys-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.monetization-survey-card {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+    box-shadow: 0 2px 8px rgba(86, 57, 117, 0.03);
+    transition: var(--transition-interactive);
+}
+
+html[data-theme="dark"] .monetization-survey-card {
+    background: rgba(30, 24, 44, 0.6);
+    border-color: rgba(150, 110, 189, 0.22);
+}
+
+.monetization-survey-card:hover {
+    box-shadow: 0 8px 22px rgba(86, 57, 117, 0.08);
+    transform: translateY(-1px);
+}
+
+.survey-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.survey-title-link {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.survey-title-link:hover {
+    color: #966EBD;
+}
+
+.survey-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.survey-progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.progress-info-right strong {
+    color: #E2931D;
+}
+
+html[data-theme="dark"] .progress-info-right strong {
+    color: #FFC26D;
+}
+
+.remaining-text {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-left: 4px;
+}
+
+/* Прогресс-бар */
+.monetization-progress-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(150, 110, 189, 0.12);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(150, 110, 189, 0.18);
+}
+
+.monetization-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #966EBD 0%, #FFC26D 100%);
+    border-radius: var(--radius-pill);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 10px rgba(255, 194, 109, 0.5);
+}
+
+/* Сетка истории (2 колонки) */
+.billing-history-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.history-card {
+    padding: 24px;
+}
+
+.history-card h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-primary);
+}
+
+/* ==========================================================================
+   СТИЛЬНЫЙ PAYWALL НА СТРАНИЦЕ РЕЗУЛЬТАТОВ (.pro-paywall-card)
+   ========================================================================== */
+.pro-paywall-card {
+    background: linear-gradient(135deg, rgba(150, 110, 189, 0.12) 0%, rgba(255, 194, 109, 0.14) 100%);
+    border: 1.5px solid rgba(150, 110, 189, 0.35);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    margin-bottom: 26px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 36px rgba(150, 110, 189, 0.12);
+}
+
+html[data-theme="dark"] .pro-paywall-card {
+    background: linear-gradient(135deg, rgba(38, 28, 56, 0.85) 0%, rgba(30, 24, 44, 0.75) 100%);
+    border-color: rgba(255, 194, 109, 0.35);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+}
+
+.paywall-badge-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.paywall-price-pill {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #966EBD;
+    background: rgba(150, 110, 189, 0.12);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--brand-purple-border);
+}
+
+.pro-paywall-card h2 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin: 0 0 8px;
+    line-height: 1.3;
+}
+
+.paywall-desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    margin: 0 0 20px;
+    line-height: 1.5;
+}
+
+.paywall-features-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.paywall-feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--glass-border);
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+}
+
+html[data-theme="dark"] .paywall-feature-item {
+    background: rgba(22, 17, 34, 0.6);
+    border-color: rgba(150, 110, 189, 0.2);
+}
+
+.feature-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.paywall-feature-item strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.paywall-feature-item p {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.35;
+}
+
+.paywall-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px dashed var(--glass-border);
+}
+
+.paywall-btn {
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 4px 16px rgba(150, 110, 189, 0.35);
+}
+
+.paywall-hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* ==========================================================================
+   ТЕСТОВАЯ КАССА (.mock-checkout-card)
+   ========================================================================== */
+.mock-checkout-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 36px 32px;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 16px 40px rgba(86, 57, 117, 0.15);
+}
+
+.mock-checkout-amount-box {
+    background: rgba(150, 110, 189, 0.08);
+    border: 1.5px dashed var(--brand-purple-border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.mock-checkout-amount-box .amount-value {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: #966EBD;
+    margin: 6px 0;
+    line-height: 1.1;
+}
+
+.mock-checkout-notice {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 24px;
+    text-align: left;
+    background: rgba(255, 194, 109, 0.1);
+    border: 1px solid rgba(255, 194, 109, 0.35);
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+}
+
+.mock-checkout-notice code {
+    background: rgba(150, 110, 189, 0.14);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: #966EBD;
+}
+
+.mock-checkout-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mock-approve-btn {
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, #30A46C 0%, #238555 100%) !important;
+    color: white !important;
+    border: none !important;
+    cursor: pointer;
+}
+
+.mock-approve-btn:hover {
+    box-shadow: 0 4px 14px rgba(48, 164, 108, 0.4);
+}
+
+.mock-cancel-btn {
+    width: 100%;
+    padding: 10px 20px;
+    font-size: 0.92rem;
+    text-align: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--color-danger) !important;
+    border-color: rgba(229, 72, 77, 0.3) !important;
+    background: rgba(229, 72, 77, 0.06) !important;
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   АДМИН-ФИНАНСЫ (.admin-finance-stats)
+   ========================================================================== */
+.admin-finance-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.admin-kpi-card {
+    padding: 20px;
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+}
+
+.kpi-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 6px;
+}
+
+.kpi-value.text-purple {
+    color: #966EBD;
+}
+
+.kpi-value.text-accent {
+    color: #E2931D;
+}
+
+html[data-theme="dark"] .kpi-value.text-accent {
+    color: #FFC26D;
+}
+
+.kpi-value.text-warning {
+    color: #F2A83B;
+}
+
+.kpi-value.text-success {
+    color: var(--color-success);
+}
+
+.kpi-subtext {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.payout-comment-input {
+    width: 140px;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    border-radius: 4px;
+}
+
+.btn-danger-glass {
+    background: rgba(229, 72, 77, 0.1);
+    color: var(--color-danger);
+    border: 1px solid rgba(229, 72, 77, 0.3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-weight: 600;
+    transition: var(--transition-interactive);
+}
+
+.btn-danger-glass:hover {
+    background: var(--color-danger);
+    color: white;
+}
+
+/* ==========================================================================
+   АДАПТИВНОСТЬ ДЛЯ МОНЕТИЗАЦИИ
+   ========================================================================== */
+@media (max-width: 992px) {
+    .billing-top-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .billing-history-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-finance-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .paywall-features-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .balance-metrics-row {
+        grid-template-columns: 1fr;
+    }
+
+    .payout-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-finance-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .survey-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .survey-progress-info {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .paywall-cta-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .paywall-btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+

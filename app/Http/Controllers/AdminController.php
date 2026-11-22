@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BalanceTransaction;
+use App\Models\Payment;
+use App\Models\PayoutRequest;
 use App\Models\Survey;
 use App\Models\User;
+use App\Services\MonetizationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -66,5 +70,48 @@ class AdminController extends Controller
             : "{$user->name} разблокирован.";
 
         return back()->with('success', $message);
+    }
+
+    public function finance(): View
+    {
+        $pendingPayouts = PayoutRequest::with('user')->where('status', 'pending')->latest()->get();
+        $processedPayouts = PayoutRequest::with('user')->whereIn('status', ['approved', 'rejected'])->latest()->take(20)->get();
+        $payments = Payment::with('user')->latest()->take(20)->get();
+        $transactions = BalanceTransaction::with(['user', 'survey'])->latest()->take(30)->get();
+
+        $kpi = [
+            'total_revenue' => (float) Payment::where('status', 'succeeded')->where('provider', '!=', 'balance')->sum('amount'),
+            'active_pro' => User::where('is_admin', false)->where('pro_expires_at', '>', now())->count(),
+            'pending_payouts' => PayoutRequest::where('status', 'pending')->count(),
+            'paid_to_authors' => (float) PayoutRequest::where('status', 'approved')->sum('amount'),
+        ];
+
+        return view('admin.finance', compact(
+            'pendingPayouts',
+            'processedPayouts',
+            'payments',
+            'transactions',
+            'kpi'
+        ));
+    }
+
+    public function approvePayout(Request $request, PayoutRequest $payout, MonetizationService $monetization): RedirectResponse
+    {
+        try {
+            $monetization->approvePayout($payout, $request->input('admin_comment'));
+            return back()->with('success', "Заявка на вывод #{$payout->id} одобрена.");
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function rejectPayout(Request $request, PayoutRequest $payout, MonetizationService $monetization): RedirectResponse
+    {
+        try {
+            $monetization->rejectPayout($payout, $request->input('admin_comment'));
+            return back()->with('success', "Заявка на вывод #{$payout->id} отклонена, средства возвращены на баланс.");
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 }

@@ -27,18 +27,18 @@
             </p>
         </div>
 
-        @if($isCreator || auth()->user()?->is_admin)
+        @if($hasProAccess)
             <div class="stats-grid">
                 <div class="stat-card">
-                    <h3>{{ $stats['total_entries'] }}</h3>
+                    <h3>{{ $stats['total_entries'] ?? 0 }}</h3>
                     <p>Участников</p>
                 </div>
                 <div class="stat-card">
-                    <h3>{{ $stats['completion_rate'] }}</h3>
+                    <h3>{{ $stats['completion_rate'] ?? '0%' }}</h3>
                     <p>Доходимость</p>
                 </div>
                 <div class="stat-card">
-                    <h3>{{ $stats['avg_time'] }}</h3>
+                    <h3>{{ $stats['avg_time'] ?? '00:00' }}</h3>
                     <p>Среднее время</p>
                 </div>
 
@@ -82,6 +82,63 @@
                 <div x-show="status === 'completed' && reportText" style="margin-top: 1rem;">
                     <hr style="margin-bottom: 1rem; border: 0; border-top: 1px solid var(--brand-purple-border);">
                     <div class="report-content" x-html="reportText"></div>
+                </div>
+            </div>
+        @elseif($isCreator || auth()->user()?->is_admin)
+            <div class="stats-grid" style="grid-template-columns: 1fr; margin-bottom: 20px;">
+                <div class="stat-card" style="display: flex; align-items: center; justify-content: space-between; padding: 20px 24px;">
+                    <div>
+                        <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Всего участников опроса</p>
+                        <h3 style="margin: 4px 0 0; font-size: 2.2rem; color: #966EBD;">{{ $stats['total_entries'] ?? $survey->entries()->count() }}</h3>
+                    </div>
+                    <span class="badge badge-purple" style="font-size: 0.85rem;">Базовая статистика</span>
+                </div>
+            </div>
+
+            <div class="pro-paywall-card glass-card">
+                <div class="paywall-badge-row">
+                    <span class="badge badge-gold">SurveyHub Pro</span>
+                    <span class="paywall-price-pill">299 ₽ / 30 дней</span>
+                </div>
+                <h2>Расширенная аналитика, ИИ-отчет GigaChat и экспорт доступны в Pro</h2>
+                <p class="paywall-desc">
+                    Подключите подписку SurveyHub Pro, чтобы разблокировать профессиональные инструменты анализа результатов вашего опроса:
+                </p>
+                <div class="paywall-features-grid">
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">📈</span>
+                        <div>
+                            <strong>График динамики по дням</strong>
+                            <p>Интерактивный график активности и пиковых дней прохождений</p>
+                        </div>
+                    </div>
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">⏱️</span>
+                        <div>
+                            <strong>Доходимость и среднее время</strong>
+                            <p>Точные метрики времени заполнения и процента завершения</p>
+                        </div>
+                    </div>
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">🤖</span>
+                        <div>
+                            <strong>ИИ-аналитика от GigaChat</strong>
+                            <p>Глубокие выводы, тренды и персональные рекомендации нейросети</p>
+                        </div>
+                    </div>
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">📥</span>
+                        <div>
+                            <strong>Выгрузка отчетов (Excel, CSV, PDF)</strong>
+                            <p>Экспорт полных ответов и сводных таблиц в один клик</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="paywall-cta-row">
+                    <a href="{{ route('billing.index') }}" class="nav-link1 paywall-btn">
+                        Подключить SurveyHub Pro — 299 ₽ / мес →
+                    </a>
+                    <span class="paywall-hint">Активация через ЮKassa или с партнерского баланса</span>
                 </div>
             </div>
         @else
@@ -152,7 +209,7 @@
             @endforeach
         </div>
 
-        @if($isCreator || auth()->user()?->is_admin)
+        @if(($isCreator || auth()->user()?->is_admin) && $hasProAccess)
             <div class="export-card">
                 Экспорт результатов:
                 <div>

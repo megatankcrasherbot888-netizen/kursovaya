@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             CheckIfBanned::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/yookassa',
+        ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

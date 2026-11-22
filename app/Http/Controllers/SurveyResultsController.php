@@ -24,6 +24,7 @@ class SurveyResultsController extends Controller
         $user = Auth::user();
         $isCreator = Auth::id() === $survey->user_id;
         $canManage = $survey->canBeManagedBy($user);
+        $hasProAccess = $canManage && ($user?->hasPro() ?? false);
 
         if ($survey->is_blocked && !$canManage) {
             abort(403, 'Этот опрос заблокирован администратором.');
@@ -43,15 +44,25 @@ class SurveyResultsController extends Controller
 
         $survey->load(['user', 'questions.options', 'questions.answers.surveyEntry.user']);
 
-        $stats = $canManage ? $statsService->buildSurveyAnalytics($survey) : [];
+        if ($hasProAccess) {
+            $stats = $statsService->buildSurveyAnalytics($survey);
+        } elseif ($canManage) {
+            $stats = [
+                'total_entries' => $survey->entries()->count(),
+            ];
+        } else {
+            $stats = [];
+        }
+
         $chartsData = $statsService->buildChartsData($survey);
 
-        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator'));
+        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator', 'hasProAccess'));
     }
 
     public function export(Survey $survey, string $format): BinaryFileResponse|JsonResponse|RedirectResponse|\Illuminate\Http\Response
     {
         abort_unless($survey->canBeManagedBy(Auth::user()), 403);
+        abort_unless(Auth::user()->hasPro(), 403, 'Экспорт результатов доступен по подписке SurveyHub Pro.');
 
         $fileName = 'results_survey_' . $survey->id;
 

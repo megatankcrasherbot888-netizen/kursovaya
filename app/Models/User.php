@@ -34,6 +34,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'is_banned' => 'boolean',
+            'pro_expires_at' => 'datetime',
+            'balance' => 'decimal:2',
         ];
     }
 
@@ -49,8 +51,31 @@ class User extends Authenticatable
 
         static::deleting(function (User $user) {
             $user->entries()->update(['user_id' => null]);
+            $user->payments()->update(['user_id' => null]);
+            $user->payoutRequests()->delete();
+            $user->balanceTransactions()->delete();
             $user->surveys()->get()->each->delete();
         });
+    }
+
+    public function hasPro(): bool
+    {
+        return (bool) $this->is_admin || ($this->pro_expires_at !== null && $this->pro_expires_at->isFuture());
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function payoutRequests(): HasMany
+    {
+        return $this->hasMany(PayoutRequest::class);
+    }
+
+    public function balanceTransactions(): HasMany
+    {
+        return $this->hasMany(BalanceTransaction::class);
     }
 
     public function surveys(): HasMany
