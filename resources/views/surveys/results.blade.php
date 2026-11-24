@@ -2,7 +2,9 @@
     <div class="results-container">
         <div class="stat-card">
             @php
-                if (request('from') === 'my') {
+                if (request('from') === 'admin') {
+                    $backUrl = route('admin.surveys');
+                } elseif (request('from') === 'my') {
                     $backUrl = route('user.profile', $survey->user);
                 } elseif (request('my')) {
                     $backUrl = route('surveys.index', ['my' => 1]);
@@ -40,15 +42,139 @@
                 <div class="stat-card">
                     <h3>{{ $stats['avg_time'] ?? '00:00' }}</h3>
                     <p>Среднее время</p>
+                    <div class="stat-subtext">
+                        Медиана: {{ $stats['median_time'] ?? '00:00' }} • Мин: {{ $stats['min_time'] ?? '00:00' }} • Макс: {{ $stats['max_time'] ?? '00:00' }}
+                    </div>
                 </div>
+                <div class="stat-card">
+                    <h3>{{ $stats['authorized_percent'] ?? 0 }}%</h3>
+                    <p>Аудитория</p>
+                    <div class="stat-subtext">
+                        Авторизованные: {{ $stats['authorized_entries'] ?? 0 }} • Гости: {{ $stats['guest_entries'] ?? 0 }} • Верифицировано (≥5с): {{ $stats['verified_entries'] ?? 0 }}
+                    </div>
+                    <div class="audience-bar">
+                        <div class="audience-bar-auth" style="width: {{ $stats['authorized_percent'] ?? 0 }}%;"></div>
+                    </div>
+                </div>
+            </div>
 
-                <div class="stat-card stat-card-wide">
-                    <p>Активность по дням</p>
+            <div class="pro-charts-row">
+                <div class="stat-card">
+                    <p style="font-weight: 700; margin-bottom: 10px;">Активность по дням</p>
                     <div style="position: relative; height: 260px;">
                         <canvas id="peakChart"></canvas>
                     </div>
                 </div>
+                <div class="stat-card">
+                    <div class="chart-header" style="margin-bottom: 10px;">
+                        <p style="font-weight: 700; margin: 0;">Распределение времени прохождения</p>
+                        <select class="chart-select" onchange="updateDurationChartType(this.value)">
+                            <option value="bar">Гистограмма</option>
+                            <option value="pie">Круговая</option>
+                            <option value="doughnut">Пончик</option>
+                        </select>
+                    </div>
+                    <div style="position: relative; height: 260px;">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
             </div>
+
+            @if($survey->isBranched() && !empty($stats['branch_funnel']))
+                <div class="stat-card branch-funnel-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="margin: 0;">Воронка прохождения веток</h3>
+                        <span class="badge badge-purple">Ветвящийся опрос</span>
+                    </div>
+                    <p class="section-description" style="margin-bottom: 14px; font-size: 0.9rem;">
+                        Доходимость респондентов до каждого шага сценария в зависимости от логических переходов
+                    </p>
+                    <div class="funnel-list">
+                        @foreach($stats['branch_funnel'] as $step)
+                            <div class="funnel-row">
+                                <div class="funnel-row-header">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <span class="funnel-step-badge">Вопрос {{ $step['number'] }}</span>
+                                        <span class="funnel-question-title">{{ $step['title'] }}</span>
+                                    </div>
+                                    <span class="funnel-count">
+                                        <strong>{{ $step['reached_count'] }}</strong> чел. ({{ $step['reached_percent'] }}%)
+                                    </span>
+                                </div>
+                                <div class="funnel-bar-track">
+                                    <div class="funnel-bar-fill" style="width: {{ $step['reached_percent'] }}%;"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($entries && $entries->isNotEmpty())
+                <div class="stat-card entries-table-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <h3 style="margin: 0;">Ответы по участникам</h3>
+                            <p class="section-description" style="margin-top: 4px; font-size: 0.88rem;">
+                                Индивидуальные анкеты респондентов с временем прохождения и переходом к подробным ответам
+                            </p>
+                        </div>
+                        <span class="badge badge-purple">Всего анкет: {{ $entries->total() }}</span>
+                    </div>
+
+                    <div class="admin-table-wrapper" style="overflow-x: auto;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Участник</th>
+                                    <th>Дата</th>
+                                    <th>Время прохождения</th>
+                                    <th>Ответов</th>
+                                    <th style="text-align: right;">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($entries as $entry)
+                                    <tr>
+                                        <td>
+                                            @if($entry->user)
+                                                <a href="{{ route('user.profile', $entry->user) }}"
+                                                   style="font-weight: 700; color: {{ $entry->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                                                    {{ $entry->user->name }}
+                                                </a>
+                                            @else
+                                                <span style="color: var(--text-muted); font-weight: 500;">Гость</span>
+                                            @endif
+                                        </td>
+                                        <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                                            {{ $entry->created_at->format('d.m.Y H:i') }}
+                                        </td>
+                                        <td style="font-size: 0.88rem; font-weight: 600;">
+                                            @if($entry->duration)
+                                                {{ $entry->duration >= 3600 ? gmdate('H:i:s', $entry->duration) : gmdate('i:s', $entry->duration) }}
+                                            @else
+                                                <span style="color: var(--text-muted);">—</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-purple">{{ $entry->answers_count }}</span>
+                                        </td>
+                                        <td style="text-align: right;">
+                                            <a href="{{ route('surveys.entry', ['entry' => $entry->id, 'from' => 'results']) }}" class="nav-link2" style="font-size: 0.82rem; padding: 4px 10px; display: inline-block;">
+                                                Смотреть анкету
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        @include('partials.pagination', ['items' => $entries])
+                    </div>
+                </div>
+            @endif
 
             <div class="ai-report-card stat-card"
                  x-data="aiReportManager({{ $survey->id }}, '{{ $survey->ai_report_status ?? 'idle' }}')"
@@ -108,15 +234,29 @@
                     <div class="paywall-feature-item">
                         <span class="feature-icon">📈</span>
                         <div>
-                            <strong>График динамики по дням</strong>
-                            <p>Интерактивный график активности и пиковых дней прохождений</p>
+                            <strong>Динамика по дням и распределение времени</strong>
+                            <p>Интерактивные графики активности и гистограмма времени прохождения</p>
                         </div>
                     </div>
                     <div class="paywall-feature-item">
                         <span class="feature-icon">⏱️</span>
                         <div>
-                            <strong>Доходимость и среднее время</strong>
-                            <p>Точные метрики времени заполнения и процента завершения</p>
+                            <strong>Доходимость, среднее время и медиана</strong>
+                            <p>Точные метрики времени заполнения, разброс мин/макс и процент завершения</p>
+                        </div>
+                    </div>
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">🔀</span>
+                        <div>
+                            <strong>Воронка прохождения веток</strong>
+                            <p>Наглядный анализ конверсии шагов и ветвлений сценария опроса</p>
+                        </div>
+                    </div>
+                    <div class="paywall-feature-item">
+                        <span class="feature-icon">👥</span>
+                        <div>
+                            <strong>Аудитория и реестр анкет</strong>
+                            <p>Сегментация гостей/авторизованных и детальный просмотр ответов каждого участника</p>
                         </div>
                     </div>
                     <div class="paywall-feature-item">
@@ -232,7 +372,9 @@
             chartsData: @json($chartsData),
             stats: {
                 peak_dates: @json($stats['peak_dates'] ?? []),
-                peak_counts: @json($stats['peak_counts'] ?? [])
+                peak_counts: @json($stats['peak_counts'] ?? []),
+                duration_buckets_labels: @json($stats['duration_buckets_labels'] ?? []),
+                duration_buckets_data: @json($stats['duration_buckets_data'] ?? [])
             }
         };
 

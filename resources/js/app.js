@@ -772,6 +772,8 @@ function initResultsCharts() {
     const chartInstances = {};
     const chartTypes = {};
     let peakChartInstance = null;
+    let durationChartInstance = null;
+    let durationChartType = 'bar';
 
     function createPeakChart() {
         const ctxPeak = document.getElementById('peakChart');
@@ -819,7 +821,94 @@ function initResultsCharts() {
         });
     }
 
+    function createDurationChart(type = 'bar') {
+        const ctxDuration = document.getElementById('durationChart');
+        if (!ctxDuration || !stats.duration_buckets_labels) return;
+
+        durationChartType = type;
+
+        if (durationChartInstance) {
+            durationChartInstance.destroy();
+        }
+
+        const theme = getChartThemeColors();
+        const rawData = stats.duration_buckets_data || [];
+        const total = rawData.reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const percent = total > 0
+            ? rawData.map((v) => Math.round((v / total) * 1000) / 10)
+            : rawData.map(() => 0);
+
+        const colors = ['#966EBD', '#8F65B8', '#FFC26D', '#FFBE5F'];
+
+        const cfg = {
+            type,
+            data: {
+                labels: stats.duration_buckets_labels,
+                datasets: [{
+                    label: 'Анкет',
+                    data: rawData,
+                    backgroundColor: colors,
+                    borderRadius: type === 'bar' ? 6 : 0,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: type === 'pie' || type === 'doughnut',
+                        labels: { color: theme.legendColor },
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => `${context.label}: ${context.raw} (${percent[context.dataIndex]}%)`,
+                        },
+                    },
+                    datalabels: { display: false },
+                },
+                scales: {},
+            },
+        };
+
+        if (type === 'bar') {
+            cfg.options.scales = {
+                x: {
+                    ticks: { color: theme.textColor },
+                    grid: { display: false },
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, precision: 0, color: theme.textColor },
+                    grid: { color: theme.gridColor },
+                },
+            };
+            cfg.options.plugins.datalabels = {
+                display: true,
+                anchor: 'end',
+                align: 'top',
+                color: theme.barLabelColor,
+                formatter: (val, ctx) => (val > 0 ? `${val} (${percent[ctx.dataIndex]}%)` : ''),
+                font: { weight: 'bold', size: 11 },
+            };
+        } else if (type === 'pie' || type === 'doughnut') {
+            cfg.options.plugins.datalabels = {
+                display: true,
+                formatter: (_value, ctx) => {
+                    const p = percent[ctx.dataIndex];
+                    return p > 5 ? `${p}%` : '';
+                },
+                color: '#fff',
+                textShadowBlur: 2,
+                textShadowColor: 'rgba(0,0,0,0.5)',
+                font: { weight: 'bold' },
+            };
+        }
+
+        durationChartInstance = new Chart(ctxDuration, cfg);
+    }
+
     createPeakChart();
+    createDurationChart();
 
     const palette = [
         '#966EBD', '#FFC26D', '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2',
@@ -910,6 +999,7 @@ function initResultsCharts() {
     }
 
     window.updateChartType = (canvasId, newType, qId) => createQuestionChart(canvasId, newType, qId);
+    window.updateDurationChartType = (newType) => createDurationChart(newType);
 
     Object.keys(chartsData).forEach((qId) => {
         createQuestionChart('chart-' + qId, 'bar', qId);
@@ -917,6 +1007,7 @@ function initResultsCharts() {
 
     window.addEventListener('themechange', () => {
         createPeakChart();
+        createDurationChart(durationChartType);
 
         Object.keys(chartsData).forEach((qId) => {
             const canvasId = 'chart-' + qId;
@@ -925,6 +1016,68 @@ function initResultsCharts() {
         });
     });
 }
+
+window.showToast = function (message, type = 'success') {
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast-item toast-${type}`;
+    const icon = type === 'success' ? '✓' : '⚠️';
+    toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${escapeHtml(message)}</span>`;
+
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => {
+        toast.classList.add('toast-visible');
+    });
+
+    setTimeout(() => {
+        toast.classList.remove('toast-visible');
+        toast.classList.add('toast-hiding');
+        setTimeout(() => {
+            toast.remove();
+            if (container.children.length === 0) {
+                container.remove();
+            }
+        }, 300);
+    }, 3200);
+};
+
+window.copyTextToClipboard = async function (text) {
+    if (!text) return false;
+
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch (e) {
+        // Fallback below
+    }
+
+    try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-999999px';
+        textarea.style.top = '-999999px';
+        textarea.setAttribute('readonly', '');
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        const successful = document.execCommand('copy');
+        textarea.remove();
+        return successful;
+    } catch (err) {
+        console.error('Fallback copy failed', err);
+        return false;
+    }
+};
 
 function initCopyLinkButtons() {
     document.querySelectorAll('.js-get-link').forEach((button) => {
@@ -938,11 +1091,18 @@ function initCopyLinkButtons() {
 
                 const data = await response.json();
                 if (data.link) {
-                    prompt('Скопируйте ссылку на опрос:', data.link);
+                    const copied = await window.copyTextToClipboard(data.link);
+                    if (copied) {
+                        window.showToast('Ссылка на опрос скопирована в буфер обмена!', 'success');
+                    } else {
+                        window.showToast('Не удалось скопировать ссылку в буфер.', 'error');
+                    }
+                } else {
+                    window.showToast('Не удалось получить ссылку.', 'error');
                 }
             } catch (error) {
                 console.error('Ошибка получения ссылки:', error);
-                alert('Не удалось получить ссылку. Проверьте соединение или права доступа.');
+                window.showToast('Не удалось получить ссылку.', 'error');
             }
         });
     });

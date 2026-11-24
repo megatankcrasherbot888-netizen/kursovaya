@@ -15,9 +15,9 @@ class UserProfileController extends Controller
 
         $createdSurveys = $user->surveys()
             ->withCount('entries')
-            ->where('is_blocked', false)
             ->when(!$isOwner, function ($query) {
-                $query->available();
+                $query->where('is_blocked', false)
+                    ->available();
                 if (Auth::check()) {
                     $query->whereIn('access_type', ['public', 'registered']);
                 } else {

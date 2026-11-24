@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Question;
+use App\Models\QuestionAnswer;
 use App\Models\Survey;
 use App\Models\SurveyEntry;
 use App\Models\User;
+use App\Services\MonetizationService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +49,13 @@ class SurveyStatsService
             ])
             ->values()
             ->all();
+    }
+
+    private function formatDuration(int $seconds): string
+    {
+        return $seconds >= 3600
+            ? gmdate('H:i:s', $seconds)
+            : gmdate('i:s', $seconds);
     }
 
     public function buildSurveyAnalytics(Survey $survey): array
@@ -96,13 +105,96 @@ class SurveyStatsService
             $peakCounts[] = $count;
         }
 
-        $avgSeconds = $survey->entries()->avg('duration');
+        // Аудитория и качество трафика
+        $authorizedEntries = $survey->entries()->whereNotNull('user_id')->count();
+        $guestEntries = max(0, $totalEntries - $authorizedEntries);
+        $authorizedPercent = $totalEntries > 0
+            ? round(($authorizedEntries / $totalEntries) * 100, 1)
+            : 0.0;
+        $verifiedEntries = $survey->entries()
+            ->whereNotNull('user_id')
+            ->where('duration', '>=', MonetizationService::MIN_DURATION_SECONDS)
+            ->count();
 
-        $avgTimeFormatted = '00:00';
-        if ($avgSeconds) {
-            $avgTimeFormatted = $avgSeconds >= 3600
-                ? gmdate('H:i:s', (int) $avgSeconds)
-                : gmdate('i:s', (int) $avgSeconds);
+        // Глубокий анализ времени прохождения
+        $durations = $survey->entries()
+            ->whereNotNull('duration')
+            ->where('duration', '>=', 0)
+            ->pluck('duration')
+            ->map(fn ($d) => (int) $d)
+            ->sort()
+            ->values()
+            ->all();
+
+        $durationCount = count($durations);
+        $avgTimeFormatted = $durationCount > 0
+            ? $this->formatDuration((int) round(array_sum($durations) / $durationCount))
+            : '00:00';
+
+        if ($durationCount > 0) {
+            $minSeconds = $durations[0];
+            $maxSeconds = $durations[$durationCount - 1];
+            if ($durationCount % 2 === 1) {
+                $medianSeconds = $durations[intdiv($durationCount, 2)];
+            } else {
+                $medianSeconds = (int) round(($durations[$durationCount / 2 - 1] + $durations[$durationCount / 2]) / 2);
+            }
+
+            $minTime = $this->formatDuration($minSeconds);
+            $medianTime = $this->formatDuration($medianSeconds);
+            $maxTime = $this->formatDuration($maxSeconds);
+        } else {
+            $minTime = '00:00';
+            $medianTime = '00:00';
+            $maxTime = '00:00';
+        }
+
+        $b1 = 0; // < 30
+        $b2 = 0; // 30..60
+        $b3 = 0; // 61..180
+        $b4 = 0; // > 180
+
+        foreach ($durations as $d) {
+            if ($d < 30) {
+                $b1++;
+            } elseif ($d <= 60) {
+                $b2++;
+            } elseif ($d <= 180) {
+                $b3++;
+            } else {
+                $b4++;
+            }
+        }
+
+        $durationBucketsLabels = ['До 30 сек', '30–60 сек', '1–3 мин', 'Более 3 мин'];
+        $durationBucketsData = [$b1, $b2, $b3, $b4];
+
+        // Воронка прохождения вопросов (для ветвящихся опросов)
+        $branchFunnel = [];
+        if ($survey->isBranched()) {
+            $questions = $survey->questions()->orderBy('order')->get();
+            $qIds = $questions->pluck('id')->all();
+
+            $answerCounts = QuestionAnswer::query()
+                ->whereIn('question_id', $qIds)
+                ->select('question_id', DB::raw('COUNT(DISTINCT survey_entry_id) as cnt'))
+                ->groupBy('question_id')
+                ->pluck('cnt', 'question_id')
+                ->toArray();
+
+            foreach ($questions as $i => $q) {
+                $cnt = (int) ($answerCounts[$q->id] ?? 0);
+                $pct = $totalEntries > 0
+                    ? min(100.0, round(($cnt / $totalEntries) * 100, 1))
+                    : 0.0;
+
+                $branchFunnel[] = [
+                    'number' => $i + 1,
+                    'title' => $q->title,
+                    'reached_count' => $cnt,
+                    'reached_percent' => $pct,
+                ];
+            }
         }
 
         return [
@@ -114,6 +206,16 @@ class SurveyStatsService
             'peak_dates' => $peakDates,
             'peak_counts' => $peakCounts,
             'avg_time' => $avgTimeFormatted,
+            'min_time' => $minTime,
+            'median_time' => $medianTime,
+            'max_time' => $maxTime,
+            'duration_buckets_labels' => $durationBucketsLabels,
+            'duration_buckets_data' => $durationBucketsData,
+            'authorized_entries' => $authorizedEntries,
+            'guest_entries' => $guestEntries,
+            'authorized_percent' => $authorizedPercent,
+            'verified_entries' => $verifiedEntries,
+            'branch_funnel' => $branchFunnel,
         ];
     }
 

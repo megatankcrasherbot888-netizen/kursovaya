@@ -12,9 +12,9 @@
                     <span style="font-size: 0.82rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Текущий тариф</span>
                     <strong>
                         @if(Auth::user()->is_admin)
-                            <span class="badge" style="background: rgba(150, 110, 189, 0.2); color: #966EBD;">Безлимитный доступ (Администратор)</span>
+                            <span class="badge badge-purple">Безлимитный доступ (Администратор)</span>
                         @elseif(Auth::user()->hasPro())
-                            <span class="badge" style="background: rgba(255, 194, 109, 0.25); color: #b78103; font-weight: 700;">SurveyHub Pro до {{ Auth::user()->pro_expires_at?->format('d.m.Y') }}</span>
+                            <span class="badge badge-gold">SurveyHub Pro до {{ Auth::user()->pro_expires_at?->format('d.m.Y') }}</span>
                         @else
                             <span style="color: var(--text-secondary);">Бесплатный тариф</span>
                         @endif

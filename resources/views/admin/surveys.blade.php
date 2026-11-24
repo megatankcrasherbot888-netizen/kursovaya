@@ -79,7 +79,7 @@
                                 <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'admin']) }}" class="nav-link2">
                                     Предпросмотр
                                 </a>
-                                <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2" target="_blank">
+                                <a href="{{ route('surveys.results', ['survey' => $survey->id, 'from' => 'admin']) }}" class="nav-link2">
                                     Результаты
                                 </a>
                                 <a href="{{ route('surveys.create', ['edit' => $survey->id, 'from' => 'admin']) }}" class="nav-link1">

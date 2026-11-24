@@ -27,17 +27,16 @@ class YooKassaWebhookController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        $status = null;
-        if ($payment->provider === 'yookassa' && $yooKassa->isLiveConfigured()) {
-            try {
-                $status = $yooKassa->fetchPaymentStatus($externalId);
-            } catch (\Throwable $e) {
-                return response()->json([
-                    'error' => 'Verification failed: ' . $e->getMessage(),
-                ], 500);
-            }
-        } else {
-            $status = $request->input('object.status', 'succeeded');
+        if ($payment->provider !== 'yookassa' || !$yooKassa->isLiveConfigured()) {
+            return response()->json(['ok' => true, 'ignored' => true]);
+        }
+
+        try {
+            $status = $yooKassa->fetchPaymentStatus($externalId);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => 'Verification failed: ' . $e->getMessage(),
+            ], 500);
         }
 
         if ($status === 'succeeded') {

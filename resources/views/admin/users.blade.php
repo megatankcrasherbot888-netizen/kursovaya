@@ -29,7 +29,7 @@
         <form method="GET" action="{{ route('admin.users') }}" class="admin-search-form">
             <input type="text"
                    name="search"
-                   placeholder="Поиск пользователя по имени..."
+                   placeholder="Поиск пользователя по имени или email..."
                    value="{{ request('search') }}"
                    class="admin-input">
             <button type="submit" class="nav-link1">Найти</button>
@@ -44,6 +44,7 @@
                 <tr>
                     <th>Имя</th>
                     <th>Email</th>
+                    <th>Тариф и баланс</th>
                     <th>Создано опросов</th>
                     <th>Статус</th>
                     <th style="text-align: right;">Действия</th>
@@ -59,6 +60,22 @@
                             </a>
                         </td>
                         <td style="color: var(--text-secondary);">{{ $user->email }}</td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                @if($user->hasPro())
+                                    <span class="badge badge-gold" style="font-size: 0.78rem;">
+                                        PRO до {{ $user->pro_expires_at?->format('d.m.y') }}
+                                    </span>
+                                @else
+                                    <span class="badge badge-muted" style="font-size: 0.78rem;">
+                                        Бесплатный
+                                    </span>
+                                @endif
+                                <span style="font-size: 0.82rem; font-weight: 600; color: #966EBD;">
+                                    {{ number_format((float) $user->balance, 2, ',', ' ') }} ₽
+                                </span>
+                            </div>
+                        </td>
                         <td>
                             <span class="badge badge-purple">{{ $user->surveys_count }}</span>
                         </td>
@@ -85,7 +102,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 36px; color: var(--text-muted); font-weight: 600;">
+                        <td colspan="6" style="text-align: center; padding: 36px; color: var(--text-muted); font-weight: 600;">
                             Пользователи не найдены
                         </td>
                     </tr>

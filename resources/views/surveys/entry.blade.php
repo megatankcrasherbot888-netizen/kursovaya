@@ -3,7 +3,9 @@
         @php
             $backUrl = route('surveys.index');
 
-            if(request('from_profile') == 1) {
+            if (request('from') === 'results') {
+                $backUrl = route('surveys.results', $entry->survey->id);
+            } elseif (request('from_profile') == 1) {
                 $backUrl = route('user.profile', $entry->survey->user);
             }
         @endphp
@@ -22,7 +24,7 @@
 
         <a href="{{ $backUrl }}" class="nav-link2" style="width: fit-content;">Назад</a>
         <div class="question-card">
-            <h1 class="answer-text">Ваши ответы</h1>
+            <h1 class="answer-text">{{ Auth::id() === $entry->user_id ? 'Ваши ответы' : 'Ответы участника: ' . ($entry->user?->name ?? 'Гость') }}</h1>
             <p class="answer-text">Опрос: {{ $entry->survey->title }}</p>
             <p class="answer-text">
                 Создатель опроса:
@@ -39,7 +41,7 @@
         </div>
 
         <div class="question-card">
-            @foreach($entry->answers->groupBy('question_id') as $questionId => $answers)
+            @forelse($entry->answers->groupBy('question_id') as $questionId => $answers)
                 <div class="answer-card">
                     <h4 class="answer-text">Вопрос {{ $loop->iteration }}: {{ $answers->first()->question->title }}</h4>
                     <div>
@@ -52,12 +54,24 @@
                         @elseif($answers->first()->question->type === 'multiple_choice')
                             <ul>
                                 @foreach($answers as $answer)
-                                    <li class="answer-text">{{ $answer->question->options->where('id', $answer->value)->first()->option_text ?? $answer->value }}</li>
+                                    @php
+                                        $val = $answer->value;
+                                        $optionText = ctype_digit((string) $val)
+                                            ? ($answer->question->options->where('id', (int) $val)->first()?->option_text ?? $val)
+                                            : $val;
+                                    @endphp
+                                    <li class="answer-text">{{ $optionText }}</li>
                                 @endforeach
                             </ul>
 
                         @elseif(in_array($answers->first()->question->type, ['single_choice', 'dropdown']))
-                            <div class="answer-text">{{ $answers->first()->question->options->where('id', $answers->first()->value)->first()->option_text ?? $answers->first()->value }}</div>
+                            @php
+                                $val = $answers->first()->value;
+                                $optionText = ctype_digit((string) $val)
+                                    ? ($answers->first()->question->options->where('id', (int) $val)->first()?->option_text ?? $val)
+                                    : $val;
+                            @endphp
+                            <div class="answer-text">{{ $optionText }}</div>
 
                         @else
                             <div class="answer-text">{{ $answers->first()->value }}</div>
@@ -65,8 +79,9 @@
 
                     </div>
                 </div>
-            @endforeach
-
+            @empty
+                <p class="no-answers">Детальные ответы для этой анкеты отсутствуют.</p>
+            @endforelse
 
         </div>
 

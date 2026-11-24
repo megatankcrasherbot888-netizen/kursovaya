@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/billing/mock/{payment}', [BillingController::class, 'mockCheckout'])->name('billing.mock_checkout');
     Route::post('/billing/mock/{payment}/confirm', [BillingController::class, 'mockConfirm'])->name('billing.mock_confirm');
     Route::post('/billing/subscribe/balance', [BillingController::class, 'subscribeFromBalance'])->name('billing.subscribe.balance');
+    Route::post('/billing/payments/{payment}/cancel', [BillingController::class, 'cancelPayment'])->name('billing.payment.cancel');
     Route::post('/billing/payout', [BillingController::class, 'requestPayout'])->name('billing.payout.store');
 });
 

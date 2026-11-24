@@ -16,6 +16,12 @@ class BillingController extends Controller
     public function index(MonetizationService $monetization, YooKassaService $yooKassa): View
     {
         $user = Auth::user();
+
+        $user->payments()
+            ->where('status', 'pending')
+            ->where('created_at', '<', now()->subHour())
+            ->update(['status' => 'canceled']);
+
         $hasPro = $user->hasPro();
         $summary = $monetization->getUserMonetizationSummary($user);
         $monetizationSummary = $summary;
@@ -51,6 +57,10 @@ class BillingController extends Controller
 
     public function subscribeYooKassa(YooKassaService $yooKassa): RedirectResponse
     {
+        if (Auth::user()->is_admin) {
+            return redirect()->route('billing.index')->with('warning', 'Администраторам подписка Pro доступна без ограничений.');
+        }
+
         $user = Auth::user();
         $isLive = $yooKassa->isLiveConfigured();
 
@@ -82,9 +92,13 @@ class BillingController extends Controller
         }
     }
 
-    public function mockCheckout(Payment $payment): View
+    public function mockCheckout(Payment $payment): View|RedirectResponse
     {
         abort_unless($payment->user_id === Auth::id() && $payment->provider === 'mock', 403);
+
+        if ($payment->status !== 'pending') {
+            return redirect()->route('billing.index')->with('warning', 'Этот платеж уже завершен или отменен.');
+        }
 
         return view('billing.mock_checkout', compact('payment'));
     }
@@ -92,6 +106,10 @@ class BillingController extends Controller
     public function mockConfirm(Request $request, Payment $payment, MonetizationService $monetization): RedirectResponse
     {
         abort_unless($payment->user_id === Auth::id() && $payment->provider === 'mock', 403);
+
+        if ($payment->status !== 'pending') {
+            return redirect()->route('billing.index')->with('warning', 'Этот платеж уже завершен или отменен.');
+        }
 
         if ($request->has('cancel') || $request->input('action') === 'cancel') {
             $payment->update(['status' => 'canceled']);
@@ -125,17 +143,50 @@ class BillingController extends Controller
                     return redirect()->route('billing.index')->with('warning', 'Оплата была отменена.');
                 }
 
-                return redirect()->route('billing.index')->with('warning', 'Платеж еще обрабатывается...');
+                return redirect()->route('billing.index')->with('warning', 'Оплата не была завершена. Вы можете продолжить оплату в таблице «История оплат Pro» ниже или отменить платеж.');
             } catch (\Throwable $e) {
-                return redirect()->route('billing.index')->with('warning', 'Платеж еще обрабатывается...');
+                return redirect()->route('billing.index')->with('warning', 'Не удалось сразу подтвердить статус платежа. Обновите страницу через пару секунд или проверьте статус в таблице ниже.');
             }
         }
 
         return redirect()->route('billing.index');
     }
 
+    public function cancelPayment(
+        Payment $payment,
+        YooKassaService $yooKassa,
+        MonetizationService $monetization
+    ): RedirectResponse {
+        abort_unless($payment->user_id === Auth::id(), 403);
+
+        if ($payment->status !== 'pending') {
+            return redirect()->route('billing.index')->with('warning', 'Этот платеж уже нельзя отменить.');
+        }
+
+        if ($payment->provider === 'yookassa' && $payment->external_id && $yooKassa->isLiveConfigured()) {
+            try {
+                $status = $yooKassa->fetchPaymentStatus($payment->external_id);
+
+                if ($status === 'succeeded') {
+                    $monetization->activateProForPayment($payment);
+                    return redirect()->route('billing.index')->with('success', 'Платеж уже прошел — подписка SurveyHub Pro активирована!');
+                }
+            } catch (\Throwable $e) {
+                // Ignore API check errors on cancel
+            }
+        }
+
+        $payment->update(['status' => 'canceled']);
+
+        return redirect()->route('billing.index')->with('warning', 'Незавершенный платеж отменен.');
+    }
+
     public function subscribeFromBalance(MonetizationService $monetization): RedirectResponse
     {
+        if (Auth::user()->is_admin) {
+            return redirect()->route('billing.index')->with('warning', 'Администраторам подписка Pro доступна без ограничений.');
+        }
+
         try {
             $monetization->purchaseProFromBalance(Auth::user());
             return redirect()->route('billing.index')->with('success', 'Подписка SurveyHub Pro успешно приобретена с баланса!');

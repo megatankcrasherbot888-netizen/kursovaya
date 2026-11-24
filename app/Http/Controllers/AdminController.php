@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BalanceTransaction;
 use App\Models\Payment;
 use App\Models\PayoutRequest;
 use App\Models\Survey;
@@ -35,7 +34,12 @@ class AdminController extends Controller
         $users = User::query()
             ->withCount('surveys')
             ->where('is_admin', false)
-            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%' . $request->string('search')->trim() . '%'))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . $request->string('search')->trim() . '%';
+                $q->where(fn ($sub) =>
+                    $sub->where('name', 'like', $term)->orWhere('email', 'like', $term)
+                );
+            })
             ->paginate(10)
             ->withQueryString();
 
@@ -74,10 +78,13 @@ class AdminController extends Controller
 
     public function finance(): View
     {
+        Payment::where('status', 'pending')
+            ->where('created_at', '<', now()->subHour())
+            ->update(['status' => 'canceled']);
+
         $pendingPayouts = PayoutRequest::with('user')->where('status', 'pending')->latest()->get();
         $processedPayouts = PayoutRequest::with('user')->whereIn('status', ['approved', 'rejected'])->latest()->take(20)->get();
         $payments = Payment::with('user')->latest()->take(20)->get();
-        $transactions = BalanceTransaction::with(['user', 'survey'])->latest()->take(30)->get();
 
         $kpi = [
             'total_revenue' => (float) Payment::where('status', 'succeeded')->where('provider', '!=', 'balance')->sum('amount'),
@@ -90,7 +97,6 @@ class AdminController extends Controller
             'pendingPayouts',
             'processedPayouts',
             'payments',
-            'transactions',
             'kpi'
         ));
     }

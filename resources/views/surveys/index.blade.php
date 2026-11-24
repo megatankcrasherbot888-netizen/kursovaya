@@ -1,10 +1,17 @@
 <x-app-layout>
     @if(session('link'))
-        <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                prompt("Опрос успешно создан! Скопируйте ссылку для доступа:", @json(session('link')));
-            });
-        </script>
+        <div class="status-message link-created-banner" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <strong>Опрос по ссылке создан!</strong>
+                <div style="font-size: 0.88rem; opacity: 0.9; margin-top: 2px;">Скопируйте ссылку для отправки респондентам:</div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex: 1; max-width: 520px;">
+                <input type="text" readonly value="{{ session('link') }}" class="admin-input" style="flex: 1; font-size: 0.88rem;" id="created-survey-link">
+                <button type="button" class="nav-link1" onclick="window.copyTextToClipboard('{{ session('link') }}').then(ok => ok && window.showToast('Ссылка на опрос скопирована в буфер обмена!', 'success'))" style="white-space: nowrap;">
+                    Скопировать ссылку
+                </button>
+            </div>
+        </div>
     @endif
 
     <div class="page-grid">

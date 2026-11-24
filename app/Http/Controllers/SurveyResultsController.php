@@ -56,7 +56,11 @@ class SurveyResultsController extends Controller
 
         $chartsData = $statsService->buildChartsData($survey);
 
-        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator', 'hasProAccess'));
+        $entries = $hasProAccess
+            ? $survey->entries()->with('user')->withCount('answers')->latest()->paginate(10, ['*'], 'entries_page')->withQueryString()
+            : null;
+
+        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator', 'hasProAccess', 'entries'));
     }
 
     public function export(Survey $survey, string $format): BinaryFileResponse|JsonResponse|RedirectResponse|\Illuminate\Http\Response

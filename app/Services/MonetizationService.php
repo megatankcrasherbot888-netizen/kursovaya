@@ -60,7 +60,6 @@ class MonetizationService
             ->get();
 
         $totalPendingAmount = 0.0;
-        $totalCreditedAmount = 0.0;
         $totalVerifiedCompletions = 0;
         $surveysBreakdown = [];
 
@@ -72,9 +71,12 @@ class MonetizationService
             ];
 
             $totalPendingAmount += $stats['pending_amount'];
-            $totalCreditedAmount += $stats['credited_amount'];
             $totalVerifiedCompletions += $stats['verified_count'];
         }
+
+        $totalCreditedAmount = (float) BalanceTransaction::where('user_id', $user->id)
+            ->where('type', 'milestone_reward')
+            ->sum('amount');
 
         return [
             'balance' => (float) $user->balance,
@@ -189,6 +191,8 @@ class MonetizationService
 
     public function createPayoutRequest(User $user, float $amount, string $method, string $requisites): PayoutRequest
     {
+        $amount = round($amount, 2);
+
         return DB::transaction(function () use ($user, $amount, $method, $requisites) {
             $user = User::lockForUpdate()->find($user->id);
 

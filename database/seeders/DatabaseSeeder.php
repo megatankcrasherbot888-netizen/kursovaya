@@ -10,6 +10,7 @@ use App\Models\QuestionAnswer;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -333,11 +334,11 @@ class DatabaseSeeder extends Seeder
             'order' => 1,
             'is_required' => true,
         ]);
-        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Менее 1 часа']);
-        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => '1–3 часа']);
-        QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Более 3 часов']);
+        $mq1_opt1 = QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Менее 1 часа']);
+        $mq1_opt2 = QuestionOption::create(['question_id' => $mq1->id, 'option_text' => '1–3 часа']);
+        $mq1_opt3 = QuestionOption::create(['question_id' => $mq1->id, 'option_text' => 'Более 3 часов']);
 
-        Question::create([
+        $mq2 = Question::create([
             'survey_id' => $monetizedSurvey->id,
             'title' => 'Какие инструменты дистанционного обучения вы предпочитаете?',
             'type' => 'text_input',
@@ -349,15 +350,95 @@ class DatabaseSeeder extends Seeder
         $bulkEntries = [];
         $seedNow = Carbon::now();
         for ($i = 0; $i < 99; $i++) {
+            if ($i < 15) {
+                $daysAgo = 4;
+            } elseif ($i < 35) {
+                $daysAgo = 3;
+            } elseif ($i < 60) {
+                $daysAgo = 2;
+            } elseif ($i < 82) {
+                $daysAgo = 1;
+            } else {
+                $daysAgo = 0;
+            }
+
+            $entryDate = $seedNow->copy()->subDays($daysAgo)->setTime(9 + ($i % 10), ($i * 7) % 60, ($i * 13) % 60);
+
+            if ($i < 14) {
+                $duration = 12 + ($i % 17);
+            } elseif ($i < 52) {
+                $duration = 32 + (($i - 14) % 27);
+            } elseif ($i < 87) {
+                $duration = 65 + ((($i - 52) * 3) % 106);
+            } else {
+                $duration = 190 + ((($i - 87) * 7) % 91);
+            }
+
             $bulkEntries[] = [
                 'survey_id' => $monetizedSurvey->id,
                 'user_id' => $passer2->id,
-                'duration' => rand(30, 90),
-                'created_at' => $seedNow->copy()->subMinutes(100 - $i),
-                'updated_at' => $seedNow->copy()->subMinutes(100 - $i),
+                'duration' => $duration,
+                'created_at' => $entryDate,
+                'updated_at' => $entryDate,
             ];
         }
         SurveyEntry::insert($bulkEntries);
+
+        $createdEntries = SurveyEntry::where('survey_id', $monetizedSurvey->id)->orderBy('id')->get();
+        $bulkAnswers = [];
+
+        $encOpt1 = Crypt::encryptString((string) $mq1_opt1->id);
+        $encOpt2 = Crypt::encryptString((string) $mq1_opt2->id);
+        $encOpt3 = Crypt::encryptString((string) $mq1_opt3->id);
+
+        foreach ($createdEntries as $index => $cEntry) {
+            if ($index < 25) {
+                $optVal = $encOpt1;
+            } elseif ($index < 75) {
+                $optVal = $encOpt2;
+            } else {
+                $optVal = $encOpt3;
+            }
+
+            $bulkAnswers[] = [
+                'survey_entry_id' => $cEntry->id,
+                'question_id' => $mq1->id,
+                'value' => $optVal,
+                'created_at' => $cEntry->created_at,
+                'updated_at' => $cEntry->updated_at,
+            ];
+        }
+
+        $textAnswers = [
+            'Сферум для видеоуроков и консультаций',
+            'Платформа Moodle и личный кабинет университета',
+            'Telegram-каналы преподавателей и чаты студенческих групп',
+            'Интерактивные конспекты в Notion и Obsidian',
+            'Яндекс Телемост и Zoom для онлайн-семинаров',
+            'Stepik для практических заданий по программированию',
+            'Google Meet и виртуальные доски Miro',
+            'LMS-система вуза и записи лекций на YouTube',
+            'Discord для работы над командными проектами',
+            'Электронный журнал и облачные диски',
+            'Coursera и открытые образовательные платформы',
+            'VK Мессенджер и учебные сообщества',
+            'Интерактивные тесты и электронные тренажеры',
+            'Корпоративный университет и вебинарные платформы',
+        ];
+
+        foreach ($textAnswers as $tIdx => $tAnswer) {
+            if (isset($createdEntries[$tIdx])) {
+                $bulkAnswers[] = [
+                    'survey_entry_id' => $createdEntries[$tIdx]->id,
+                    'question_id' => $mq2->id,
+                    'value' => Crypt::encryptString($tAnswer),
+                    'created_at' => $createdEntries[$tIdx]->created_at,
+                    'updated_at' => $createdEntries[$tIdx]->updated_at,
+                ];
+            }
+        }
+
+        QuestionAnswer::insert($bulkAnswers);
 
         if (method_exists($this, 'command')) {
             $this->command->info('Опросы успешно созданы и заполнены тестовыми ответами.');

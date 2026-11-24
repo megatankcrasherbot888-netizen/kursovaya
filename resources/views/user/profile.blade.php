@@ -66,6 +66,10 @@
                                     @if($survey->is_infinite)
                                         <span class="badge badge-purple">Бессрочный</span>
                                     @endif
+
+                                    @if($survey->is_blocked)
+                                        <span class="badge-blocked">Заблокирован</span>
+                                    @endif
                                 </div>
                             @endif
                         </div>

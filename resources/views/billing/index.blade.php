@@ -73,7 +73,15 @@
                     </li>
                     <li>
                         <span class="feature-check">✓</span>
-                        <span><strong>Расширенная статистика</strong> (доходимость, среднее время, график динамики)</span>
+                        <span><strong>Расширенная статистика</strong> (доходимость, среднее время и медиана, график динамики)</span>
+                    </li>
+                    <li>
+                        <span class="feature-check">✓</span>
+                        <span><strong>Воронка прохождения веток</strong> и распределение времени прохождения</span>
+                    </li>
+                    <li>
+                        <span class="feature-check">✓</span>
+                        <span><strong>Сегментация аудитории</strong> и детальный просмотр анкет участников</span>
                     </li>
                     <li>
                         <span class="feature-check">✓</span>
@@ -114,7 +122,7 @@
                                 </button>
                             @else
                                 <button type="button" class="nav-link2 billing-balance-btn disabled" disabled title="Не хватает средств на балансе">
-                                    Оплатить с баланса (299 ₽)
+                                    Оплатить с баланса ({{ number_format($proPrice, 0, ',', ' ') }} ₽)
                                 </button>
                                 <span class="balance-shortage-hint">
                                     Не хватает {{ number_format($proPrice - (float) $user->balance, 2, ',', ' ') }} ₽ на балансе
@@ -147,7 +155,7 @@
                         <div class="metric-number">
                             {{ number_format($user->balance, 2, ',', ' ') }} <span class="currency">₽</span>
                         </div>
-                        <span class="metric-subtext">Всего выплачено: {{ number_format($monetizationSummary['total_credited_amount'], 2, ',', ' ') }} ₽</span>
+                        <span class="metric-subtext">Всего заработано: {{ number_format($monetizationSummary['total_credited_amount'], 2, ',', ' ') }} ₽</span>
                     </div>
 
                     <div class="balance-metric-card pending-bait-box">
@@ -177,7 +185,7 @@
                                            step="0.01"
                                            min="{{ $minPayout }}"
                                            max="{{ (float) $user->balance }}"
-                                           value="{{ old('amount', min((float)$user->balance, 50)) }}"
+                                           value="{{ old('amount', (float) $user->balance) }}"
                                            required
                                            class="admin-input">
                                 </div>
@@ -278,6 +286,91 @@
             @endif
         </div>
 
+        {{-- Секция: История оплат подписки Pro --}}
+        <div class="glass-card" style="margin-bottom: 24px;">
+            <div class="section-title-row" style="margin-bottom: 12px;">
+                <div>
+                    <h2>История оплат подписки Pro</h2>
+                    <p class="section-description">
+                        Статусы платежей подписки SurveyHub Pro с возможностью продолжения или отмены незавершенных оплат
+                    </p>
+                </div>
+            </div>
+
+            <div class="admin-table-wrapper" style="overflow-x: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Дата</th>
+                            <th>Способ</th>
+                            <th>Сумма</th>
+                            <th>Статус</th>
+                            <th style="text-align: right;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($payments as $pm)
+                            <tr>
+                                <td>#{{ $pm->id }}</td>
+                                <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                                    {{ $pm->created_at->format('d.m.Y H:i') }}
+                                </td>
+                                <td>
+                                    @if($pm->provider === 'yookassa')
+                                        <span class="badge badge-purple" style="font-size: 0.78rem;">ЮKassa</span>
+                                    @elseif($pm->provider === 'balance')
+                                        <span class="badge badge-success" style="font-size: 0.78rem;">С баланса</span>
+                                    @else
+                                        <span class="badge badge-muted" style="font-size: 0.78rem;">Демо</span>
+                                    @endif
+                                </td>
+                                <td style="font-weight: 700; color: #966EBD;">
+                                    {{ number_format($pm->amount, 2, ',', ' ') }} ₽
+                                </td>
+                                <td>
+                                    @if($pm->status === 'succeeded')
+                                        <span class="badge badge-success">Оплачен</span>
+                                    @elseif($pm->status === 'pending')
+                                        <span class="badge badge-gold">Не завершен</span>
+                                    @elseif($pm->status === 'canceled')
+                                        <span class="badge badge-muted">Отменен</span>
+                                    @else
+                                        <span class="badge">{{ $pm->status }}</span>
+                                    @endif
+                                </td>
+                                <td style="text-align: right;">
+                                    @if($pm->status === 'pending')
+                                        <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                                            @if($pm->confirmation_url)
+                                                <a href="{{ $pm->confirmation_url }}" class="nav-link1" style="font-size: 0.78rem; padding: 4px 10px;">
+                                                    Продолжить оплату
+                                                </a>
+                                            @endif
+                                            <form method="POST" action="{{ route('billing.payment.cancel', $pm) }}" style="display: inline;">
+                                                @csrf
+                                                <button type="submit" class="btn-danger-glass" style="font-size: 0.78rem; padding: 4px 10px;">
+                                                    Отменить
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @else
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);">—</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="no-answers" style="text-align: center; padding: 18px;">
+                                    История оплат пока пуста
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         {{-- Секция: История заявок на вывод и журнал операций --}}
         <div class="billing-history-grid">
 
@@ -332,7 +425,7 @@
 
             {{-- Журнал операций баланса и подписок --}}
             <div class="history-card glass-card">
-                <h3>История операций и платежей</h3>
+                <h3>Операции по балансу</h3>
                 <div class="admin-table-wrapper" style="margin-top: 12px; overflow-x: auto;">
                     <table class="admin-table">
                         <thead>

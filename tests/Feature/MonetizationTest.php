@@ -6,11 +6,13 @@ use App\Models\BalanceTransaction;
 use App\Models\Payment;
 use App\Models\PayoutRequest;
 use App\Models\Question;
+use App\Models\QuestionAnswer;
 use App\Models\QuestionOption;
 use App\Models\Survey;
 use App\Models\SurveyEntry;
 use App\Models\User;
 use App\Services\MonetizationService;
+use App\Services\SurveyStatsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -447,5 +449,185 @@ class MonetizationTest extends TestCase
         $this->assertDatabaseHas('payments', ['user_id' => null]);
         $this->assertDatabaseMissing('payout_requests', ['user_id' => $user->id]);
         $this->assertDatabaseMissing('balance_transactions', ['user_id' => $user->id]);
+    }
+
+    public function test_cancel_pending_payment_and_webhook_ignores_mock_or_unconfigured_live(): void
+    {
+        $user = User::factory()->create(['pro_expires_at' => null]);
+
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'provider' => 'mock',
+            'amount' => 299.00,
+            'status' => 'pending',
+            'plan_days' => 30,
+            'external_id' => 'mock_12345',
+        ]);
+
+        // Отмена платежа
+        $cancelResponse = $this->actingAs($user)->post(route('billing.payment.cancel', $payment));
+        $cancelResponse->assertRedirect(route('billing.index'));
+        $cancelResponse->assertSessionHas('warning', 'Незавершенный платеж отменен.');
+
+        $payment->refresh();
+        $this->assertEquals('canceled', $payment->status);
+
+        // Повторная отмена уже отмененного платежа
+        $secondCancel = $this->actingAs($user)->post(route('billing.payment.cancel', $payment));
+        $secondCancel->assertRedirect(route('billing.index'));
+        $secondCancel->assertSessionHas('warning', 'Этот платеж уже нельзя отменить.');
+
+        // Вебхук на mock-платеж без настроенного live
+        Config::set('services.yookassa.secret_key', null);
+
+        $pendingMock = Payment::create([
+            'user_id' => $user->id,
+            'provider' => 'mock',
+            'amount' => 299.00,
+            'status' => 'pending',
+            'plan_days' => 30,
+            'external_id' => 'mock_ext_999',
+        ]);
+
+        $webhookResponse = $this->postJson(route('webhooks.yookassa'), [
+            'type' => 'notification',
+            'event' => 'payment.succeeded',
+            'object' => [
+                'id' => 'mock_ext_999',
+                'status' => 'succeeded',
+            ],
+        ]);
+
+        $webhookResponse->assertOk();
+        $webhookResponse->assertJson(['ok' => true, 'ignored' => true]);
+
+        $pendingMock->refresh();
+        $user->refresh();
+        $this->assertEquals('pending', $pendingMock->status);
+        $this->assertFalse($user->hasPro());
+    }
+
+    public function test_mock_checkout_and_confirm_blocks_non_pending_payments(): void
+    {
+        $user = User::factory()->create(['pro_expires_at' => null]);
+
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'provider' => 'mock',
+            'amount' => 299.00,
+            'status' => 'succeeded',
+            'plan_days' => 30,
+            'paid_at' => now(),
+        ]);
+
+        $checkoutResponse = $this->actingAs($user)->get(route('billing.mock_checkout', $payment));
+        $checkoutResponse->assertRedirect(route('billing.index'));
+        $checkoutResponse->assertSessionHas('warning', 'Этот платеж уже завершен или отменен.');
+
+        $confirmResponse = $this->actingAs($user)->post(route('billing.mock_confirm', $payment), ['action' => 'pay']);
+        $confirmResponse->assertRedirect(route('billing.index'));
+        $confirmResponse->assertSessionHas('warning', 'Этот платеж уже завершен или отменен.');
+    }
+
+    public function test_ai_report_status_endpoint_forbidden_for_free_author(): void
+    {
+        $freeAuthor = User::factory()->create(['pro_expires_at' => null]);
+        $survey = Survey::create([
+            'user_id' => $freeAuthor->id,
+            'title' => 'Survey Free Status',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subHour(),
+        ]);
+
+        $this->actingAs($freeAuthor)
+            ->getJson(route('surveys.ai-report.status', $survey))
+            ->assertStatus(403);
+
+        $freeAuthor->forceFill(['pro_expires_at' => now()->addDays(30)])->save();
+
+        $this->actingAs($freeAuthor)
+            ->getJson(route('surveys.ai-report.status', $survey))
+            ->assertOk()
+            ->assertJsonStructure(['status', 'report', 'error']);
+    }
+
+    public function test_survey_stats_service_new_pro_metrics_and_branch_funnel(): void
+    {
+        $author = User::factory()->create(['pro_expires_at' => now()->addDays(30)]);
+        $respondent = User::factory()->create();
+
+        // 1. Линейный опрос с разной длительностью прохождения
+        $survey = Survey::create([
+            'user_id' => $author->id,
+            'title' => 'Linear Survey Stats',
+            'survey_type' => 'linear',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subDays(2),
+        ]);
+
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 10]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 45]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 100]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 200]);
+
+        $statsService = app(SurveyStatsService::class);
+        $analytics = $statsService->buildSurveyAnalytics($survey);
+
+        $this->assertEquals(4, $analytics['total_entries']);
+        $this->assertEquals(2, $analytics['authorized_entries']);
+        $this->assertEquals(2, $analytics['guest_entries']);
+        $this->assertEquals(50.0, $analytics['authorized_percent']);
+        $this->assertEquals(2, $analytics['verified_entries']);
+
+        $this->assertEquals('00:10', $analytics['min_time']);
+        $this->assertEquals('03:20', $analytics['max_time']);
+        $this->assertEquals('01:13', $analytics['median_time']);
+        $this->assertEquals([1, 1, 1, 1], $analytics['duration_buckets_data']);
+        $this->assertEmpty($analytics['branch_funnel']);
+
+        // 2. Ветвящийся опрос для проверки branch_funnel
+        $branched = Survey::create([
+            'user_id' => $author->id,
+            'title' => 'Branched Survey Funnel',
+            'survey_type' => 'branched',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subDays(2),
+        ]);
+
+        $q1 = Question::create(['survey_id' => $branched->id, 'title' => 'Вопрос 1', 'type' => 'single_choice', 'order' => 1]);
+        $q2 = Question::create(['survey_id' => $branched->id, 'title' => 'Вопрос 2', 'type' => 'single_choice', 'order' => 2]);
+        $q3 = Question::create(['survey_id' => $branched->id, 'title' => 'Вопрос 3', 'type' => 'text_input', 'order' => 3]);
+
+        // Entry A ответил на q1, q2
+        $entryA = SurveyEntry::create(['survey_id' => $branched->id, 'user_id' => $respondent->id, 'duration' => 40]);
+        QuestionAnswer::create(['survey_entry_id' => $entryA->id, 'question_id' => $q1->id, 'value' => 'ans1']);
+        QuestionAnswer::create(['survey_entry_id' => $entryA->id, 'question_id' => $q2->id, 'value' => 'ans2']);
+
+        // Entry B ответил на q1, q3
+        $entryB = SurveyEntry::create(['survey_id' => $branched->id, 'user_id' => null, 'duration' => 50]);
+        QuestionAnswer::create(['survey_entry_id' => $entryB->id, 'question_id' => $q1->id, 'value' => 'ans1']);
+        QuestionAnswer::create(['survey_entry_id' => $entryB->id, 'question_id' => $q3->id, 'value' => 'ans3']);
+
+        $branchedAnalytics = $statsService->buildSurveyAnalytics($branched);
+        $funnel = $branchedAnalytics['branch_funnel'];
+
+        $this->assertCount(3, $funnel);
+        $this->assertEquals(1, $funnel[0]['number']);
+        $this->assertEquals('Вопрос 1', $funnel[0]['title']);
+        $this->assertEquals(2, $funnel[0]['reached_count']);
+        $this->assertEquals(100.0, $funnel[0]['reached_percent']);
+
+        $this->assertEquals(2, $funnel[1]['number']);
+        $this->assertEquals('Вопрос 2', $funnel[1]['title']);
+        $this->assertEquals(1, $funnel[1]['reached_count']);
+        $this->assertEquals(50.0, $funnel[1]['reached_percent']);
+
+        $this->assertEquals(3, $funnel[2]['number']);
+        $this->assertEquals('Вопрос 3', $funnel[2]['title']);
+        $this->assertEquals(1, $funnel[2]['reached_count']);
+        $this->assertEquals(50.0, $funnel[2]['reached_percent']);
     }
 }
