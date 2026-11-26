@@ -1,8 +1,7 @@
 <x-app-layout>
     <div class="form-container2">
-
-        <div style="text-align: center; margin-bottom: 24px;">
-            <span class="badge" style="margin-bottom: 8px;">Создание профиля</span>
+        <div class="auth-header">
+            <span class="badge badge-purple">Создание профиля</span>
             <h2>Регистрация</h2>
         </div>
 
@@ -68,8 +67,8 @@
                 @enderror
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
-                <a href="{{ route('login') }}" style="font-size: 0.9rem; font-weight: 600; color: var(--brand-purple-dark);">
+            <div class="auth-footer-row">
+                <a href="{{ route('login') }}" class="auth-alt-link">
                     Уже есть аккаунт?
                 </a>
 

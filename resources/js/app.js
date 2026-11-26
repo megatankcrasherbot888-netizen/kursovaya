@@ -225,8 +225,8 @@ function initSurveyBuilder() {
                 for (let j = i + 1; j < blockInfos.length; j++) {
                     const opt = document.createElement('option');
                     opt.value = blockInfos[j].key;
-                    const shortTitle = blockInfos[j].title.length > 24
-                        ? blockInfos[j].title.slice(0, 24) + '...'
+                    const shortTitle = blockInfos[j].title.length > 15
+                        ? blockInfos[j].title.slice(0, 15) + '...'
                         : blockInfos[j].title;
                     opt.textContent = `→ Вопрос ${blockInfos[j].number}: ${shortTitle}`;
                     sel.appendChild(opt);
@@ -261,8 +261,8 @@ function initSurveyBuilder() {
                 for (let j = i + 1; j < blockInfos.length; j++) {
                     const opt = document.createElement('option');
                     opt.value = blockInfos[j].key;
-                    const shortTitle = blockInfos[j].title.length > 24
-                        ? blockInfos[j].title.slice(0, 24) + '...'
+                    const shortTitle = blockInfos[j].title.length > 15
+                        ? blockInfos[j].title.slice(0, 15) + '...'
                         : blockInfos[j].title;
                     opt.textContent = `→ Вопрос ${blockInfos[j].number}: ${shortTitle}`;
                     qSelect.appendChild(opt);
@@ -320,10 +320,9 @@ function initSurveyBuilder() {
 
         const div = document.createElement('div');
         div.className = 'option-row';
-        div.style.cssText = 'display:flex; align-items:flex-start; gap:8px; margin-bottom:6px;';
         div.innerHTML = `
-            <div style="flex: 1;">
-                <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант" style="margin-bottom:0">
+            <div class="option-input-wrap">
+                <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант">
                 <div class="error-msg"></div>
             </div>
             ${isBranchChoice ? `
@@ -333,7 +332,9 @@ function initSurveyBuilder() {
                         title="Куда перейти при выборе этого варианта">
                 </select>
             ` : ''}
-            <button type="button" class="nav-link2" onclick="this.parentElement.remove(); window.syncBranchSelects();">-</button>
+            <button type="button" class="nav-link2 option-remove-btn" onclick="this.parentElement.remove(); window.syncBranchSelects();" title="Удалить вариант" aria-label="Удалить вариант">
+                <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+            </button>
         `;
         container.appendChild(div);
         window.syncBranchSelects();
@@ -403,16 +404,18 @@ function initSurveyBuilder() {
 
             <div class="question-content">
                 ${hiddenIdField}
-                <label>Заголовок вопроса <span style="color:red">*</span></label>
-                <input type="text" class="q-input q-title-input validate-me ${questionTitleError ? 'input-error' : ''}"
-                       name="questions[${uniqueId}][title]" value="${escapeHtml(titleVal)}" placeholder="Введите вопрос">
-                <div class="error-msg">${escapeHtml(questionTitleError)}</div>
+                <div class="question-field-group">
+                    <label>Заголовок вопроса <span class="required-mark">*</span></label>
+                    <input type="text" class="q-input q-title-input validate-me ${questionTitleError ? 'input-error' : ''}"
+                           name="questions[${uniqueId}][title]" value="${escapeHtml(titleVal)}" placeholder="Введите вопрос">
+                    <div class="error-msg">${escapeHtml(questionTitleError)}</div>
+                </div>
 
                 <div class="question-setting-group">
                     <label class="file-upload" data-has-image="${imagePath ? 'true' : 'false'}">Изображение к вопросу
                         <input type="file" name="questions[${uniqueId}][image]" accept="image/*" class="question-image-input ${imageError ? 'input-error' : ''}">
                         <input type="hidden" name="questions[${uniqueId}][image_deleted]" value="0" class="image-delete-flag">
-                        <span class="nav-link2">${escapeHtml(fileStatusText)}</span>
+                        <span class="nav-link2 file-upload-btn">${escapeHtml(fileStatusText)}</span>
                     </label>
                     <div class="error-msg">${escapeHtml(imageError)}</div>
                 </div>
@@ -447,10 +450,10 @@ function initSurveyBuilder() {
                 const hiddenOptId = optId ? `<input type="hidden" name="questions[${uniqueId}][options][${optIndex}][id]" value="${optId}">` : '';
 
                 optionsHtml += `
-                    <div class="option-row" style="display:flex; align-items:flex-start; gap:8px; margin-bottom:6px;">
-                        <div style="flex: 1;">
+                    <div class="option-row">
+                        <div class="option-input-wrap">
                             ${hiddenOptId}
-                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}" style="margin-bottom:0">
+                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}">
                             <div class="error-msg"></div>
                         </div>
                         ${isBranchChoice ? `
@@ -460,14 +463,14 @@ function initSurveyBuilder() {
                                     title="Куда перейти при выборе этого варианта">
                             </select>
                         ` : ''}
-                        ${optCounter > 1 ? `<button type="button" class="nav-link2" onclick="this.parentElement.remove(); window.syncBranchSelects();">-</button>` : ''}
+                        ${optCounter > 1 ? `<button type="button" class="nav-link2 option-remove-btn" onclick="this.parentElement.remove(); window.syncBranchSelects();" title="Удалить вариант" aria-label="Удалить вариант"><svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>` : ''}
                     </div>`;
             });
 
-            html += `<label>Варианты ответов:</label><div class="options-container" data-unique-id="${uniqueId}" data-opt-counter="${optCounter}">` + optionsHtml;
-            html += `</div><div class="error-msg">${escapeHtml(optionsError)}</div><button type="button" class="nav-link2" onclick="addOption(this)">+ Добавить вариант</button>`;
+            html += `<div class="question-field-group"><label>Варианты ответов</label><div class="options-container" data-unique-id="${uniqueId}" data-opt-counter="${optCounter}">` + optionsHtml;
+            html += `</div><div class="error-msg">${escapeHtml(optionsError)}</div><button type="button" class="nav-link2 add-option-btn" onclick="addOption(this)">+ Добавить вариант</button></div>`;
         } else if (type === 'file_upload') {
-            html += `<div style="margin: 15px 0; background: var(--input-bg); padding: 10px; border: 1px dashed var(--brand-purple-border); color: var(--text-muted);">Разрешены стандартные форматы (до 2 МБ).</div>`;
+            html += `<div class="file-upload-hint">Разрешены стандартные форматы (до 2 МБ).</div>`;
         }
 
         const isChoiceWithBranch = ['single_choice', 'dropdown'].includes(type);
@@ -475,7 +478,7 @@ function initSurveyBuilder() {
 
         html += `
                 <div class="question-bottom-row">
-                    <label class="required-checkbox-label" style="margin: 0; cursor: pointer;">
+                    <label class="required-checkbox-label">
                         <input type="checkbox" name="questions[${uniqueId}][is_required]" value="1" ${data?.is_required ? 'checked' : ''}> Обязательный вопрос
                     </label>
                     <div class="question-branch-footer">
@@ -756,10 +759,10 @@ function getChartThemeColors() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     return {
         isDark,
-        textColor: isDark ? '#E8E2F5' : '#3D3552',
-        gridColor: isDark ? 'rgba(150, 110, 189, 0.22)' : 'rgba(150, 110, 189, 0.14)',
-        barLabelColor: isDark ? '#FFC26D' : '#7B4FA6',
-        legendColor: isDark ? '#E8E2F5' : '#3D3552',
+        textColor: isDark ? '#A1A1AA' : '#52525E',
+        gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 15, 25, 0.06)',
+        barLabelColor: isDark ? '#FFD089' : '#6E4499',
+        legendColor: isDark ? '#F4F4F6' : '#111116',
     };
 }
 
@@ -767,6 +770,8 @@ function initResultsCharts() {
     if (!document.querySelector('.results-container')) return;
 
     Chart.register(ChartDataLabels);
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    Chart.defaults.font.size = 12;
 
     const { chartsData = {}, stats = {} } = window.resultsConfig || {};
     const chartInstances = {};
@@ -792,9 +797,13 @@ function initResultsCharts() {
                     label: 'Прохождения',
                     data: stats.peak_counts || [],
                     borderColor: '#966EBD',
-                    backgroundColor: 'rgba(150, 110, 189, 0.12)',
+                    backgroundColor: 'rgba(150, 110, 189, 0.10)',
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: '#966EBD',
                     fill: true,
-                    tension: 0.4,
+                    tension: 0.35,
                 }],
             },
             options: {
@@ -838,7 +847,7 @@ function initResultsCharts() {
             ? rawData.map((v) => Math.round((v / total) * 1000) / 10)
             : rawData.map(() => 0);
 
-        const colors = ['#966EBD', '#8F65B8', '#FFC26D', '#FFBE5F'];
+        const colors = ['#966EBD', '#74549E', '#FFC26D', '#E5A850'];
 
         const cfg = {
             type,
@@ -848,6 +857,7 @@ function initResultsCharts() {
                     label: 'Анкет',
                     data: rawData,
                     backgroundColor: colors,
+                    borderWidth: 0,
                     borderRadius: type === 'bar' ? 6 : 0,
                 }],
             },
@@ -871,6 +881,7 @@ function initResultsCharts() {
         };
 
         if (type === 'bar') {
+            cfg.options.layout = { padding: { top: 24 } };
             cfg.options.scales = {
                 x: {
                     ticks: { color: theme.textColor },
@@ -878,6 +889,7 @@ function initResultsCharts() {
                 },
                 y: {
                     beginAtZero: true,
+                    grace: '15%',
                     ticks: { stepSize: 1, precision: 0, color: theme.textColor },
                     grid: { color: theme.gridColor },
                 },
@@ -886,9 +898,11 @@ function initResultsCharts() {
                 display: true,
                 anchor: 'end',
                 align: 'top',
+                clamp: true,
+                clip: false,
                 color: theme.barLabelColor,
                 formatter: (val, ctx) => (val > 0 ? `${val} (${percent[ctx.dataIndex]}%)` : ''),
-                font: { weight: 'bold', size: 11 },
+                font: { weight: '600', size: 11 },
             };
         } else if (type === 'pie' || type === 'doughnut') {
             cfg.options.plugins.datalabels = {
@@ -899,8 +913,8 @@ function initResultsCharts() {
                 },
                 color: '#fff',
                 textShadowBlur: 2,
-                textShadowColor: 'rgba(0,0,0,0.5)',
-                font: { weight: 'bold' },
+                textShadowColor: 'rgba(0,0,0,0.45)',
+                font: { weight: '600', size: 11 },
             };
         }
 
@@ -911,8 +925,8 @@ function initResultsCharts() {
     createDurationChart();
 
     const palette = [
-        '#966EBD', '#FFC26D', '#8F65B8', '#9E78C4', '#A27FCC', '#8A60B2',
-        '#9A73C0', '#FFBE5F', '#FFC978', '#F5B85E', '#FFD084', '#FFB957',
+        '#966EBD', '#FFC26D', '#74549E', '#E5A850', '#B392D4',
+        '#FFD699', '#64748B', '#5BA88F', '#D97777', '#8B9DC3',
     ];
 
     function createQuestionChart(canvasId, type, qId) {
@@ -934,6 +948,8 @@ function initResultsCharts() {
                     label: 'Ответы',
                     data: data.data,
                     backgroundColor: palette,
+                    borderWidth: 0,
+                    borderRadius: type === 'bar' ? 6 : 0,
                 }],
             },
             options: {
@@ -980,6 +996,7 @@ function initResultsCharts() {
                 clip: false,
                 formatter: (_value, ctx) => `${data.percent[ctx.dataIndex]}%`,
                 color: theme.barLabelColor,
+                font: { weight: '600', size: 11 },
             };
         } else if (type === 'pie' || type === 'doughnut') {
             cfg.options.plugins.datalabels = {
@@ -989,8 +1006,8 @@ function initResultsCharts() {
                 },
                 color: '#fff',
                 textShadowBlur: 2,
-                textShadowColor: 'rgba(0,0,0,0.5)',
-                font: { weight: 'bold' },
+                textShadowColor: 'rgba(0,0,0,0.45)',
+                font: { weight: '600', size: 11 },
             };
         }
 
@@ -1027,7 +1044,9 @@ window.showToast = function (message, type = 'success') {
 
     const toast = document.createElement('div');
     toast.className = `toast-item toast-${type}`;
-    const icon = type === 'success' ? '✓' : '⚠️';
+    const icon = type === 'success'
+        ? '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+        : '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
     toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${escapeHtml(message)}</span>`;
 
     container.appendChild(toast);

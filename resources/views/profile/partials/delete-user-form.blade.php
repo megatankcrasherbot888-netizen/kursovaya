@@ -1,12 +1,12 @@
 <section class="question-card">
-
-        <h3>Удаление аккаунта</h3>
-        <p>После удаления вашей учетной записи все ее ресурсы и данные будут безвозвратно удалены. Пожалуйста, будьте осторожны.</p>
-
+    <h3>Удаление аккаунта</h3>
+    <p>После удаления вашей учетной записи все ее ресурсы и данные будут безвозвратно удалены. Пожалуйста, будьте осторожны.</p>
 
     <form method="post" action="{{ route('profile.destroy') }}">
         @csrf
-        @method('delete') <div class="cabinet-field">
+        @method('delete')
+
+        <div class="cabinet-field">
             <label for="password_delete">
                 Для подтверждения введите ваш пароль
             </label>
@@ -21,7 +21,7 @@
             @enderror
         </div>
 
-        <button type="submit" class="nav-link1" onclick="return confirm('Вы уверены, что хотите удалить аккаунт? Это действие необратимо!');">
+        <button type="submit" class="btn-danger-glass" onclick="return confirm('Вы уверены, что хотите удалить аккаунт? Это действие необратимо!');">
             Удалить аккаунт
         </button>
     </form>

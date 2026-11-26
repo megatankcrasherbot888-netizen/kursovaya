@@ -3,7 +3,7 @@
 
         <div class="admin-header-bar">
             <div>
-                <span class="badge badge-purple" style="margin-bottom: 6px;">Администрирование</span>
+                <span class="badge badge-purple">Администрирование</span>
                 <h1>Финансы и выплаты</h1>
             </div>
 
@@ -27,14 +27,14 @@
         @endif
 
         @if (session('error'))
-            <div class="error-message">
+            <div class="error-alert">
                 {{ session('error') }}
             </div>
         @endif
 
         {{-- 4 сводные KPI-карточки --}}
         <div class="admin-finance-stats">
-            <div class="admin-kpi-card glass-card">
+            <div class="admin-kpi-card">
                 <span class="kpi-label">Выручка от Pro-подписок</span>
                 <div class="kpi-value text-purple">
                     {{ number_format($kpi['total_revenue'] ?? 0, 2, ',', ' ') }} ₽
@@ -42,7 +42,7 @@
                 <span class="kpi-subtext">ЮKassa и внешние платежи</span>
             </div>
 
-            <div class="admin-kpi-card glass-card">
+            <div class="admin-kpi-card">
                 <span class="kpi-label">Активных Pro-подписок</span>
                 <div class="kpi-value text-accent">
                     {{ $kpi['active_pro'] ?? 0 }}
@@ -50,7 +50,7 @@
                 <span class="kpi-subtext">Пользователи с активным Pro</span>
             </div>
 
-            <div class="admin-kpi-card glass-card">
+            <div class="admin-kpi-card">
                 <span class="kpi-label">Заявок на вывод в ожидании</span>
                 <div class="kpi-value {{ ($kpi['pending_payouts'] ?? 0) > 0 ? 'text-warning' : '' }}">
                     {{ $kpi['pending_payouts'] ?? 0 }}
@@ -58,7 +58,7 @@
                 <span class="kpi-subtext">Требуют обработки</span>
             </div>
 
-            <div class="admin-kpi-card glass-card">
+            <div class="admin-kpi-card">
                 <span class="kpi-label">Выплачено авторам</span>
                 <div class="kpi-value text-success">
                     {{ number_format($kpi['paid_to_authors'] ?? 0, 2, ',', ' ') }} ₽
@@ -68,17 +68,17 @@
         </div>
 
         {{-- Таблица: Заявки авторов на вывод средств --}}
-        <div class="admin-section glass-card" style="margin-top: 24px; padding: 22px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                <h2 style="margin: 0; font-size: 1.3rem;">
-                    Заявки на вывод средств
+        <div class="glass-card">
+            <div class="section-title-row">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h2 style="margin: 0;">Заявки на вывод средств</h2>
                     @if($pendingPayouts->isNotEmpty())
-                        <span class="badge badge-warning" style="margin-left: 8px;">Ожидают: {{ $pendingPayouts->count() }}</span>
+                        <span class="badge badge-warning tabular-nums">Ожидают: {{ $pendingPayouts->count() }}</span>
                     @endif
-                </h2>
+                </div>
             </div>
 
-            <div class="admin-table-wrapper" style="overflow-x: auto;">
+            <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
                         <tr>
@@ -88,66 +88,64 @@
                             <th>Способ и реквизиты</th>
                             <th>Дата</th>
                             <th>Статус</th>
-                            <th style="text-align: right; min-width: 280px;">Действия / Комментарий</th>
+                            <th style="text-align: right; min-width: 320px;">Действия / Комментарий</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($pendingPayouts as $payout)
-                            <tr style="background: rgba(255, 194, 109, 0.04);">
-                                <td style="font-weight: 700;">#{{ $payout->id }}</td>
+                            <tr class="payout-row-pending">
+                                <td style="font-weight: 600;">#{{ $payout->id }}</td>
                                 <td>
-                                    <a href="{{ route('user.profile', $payout->user) }}" class="user-link" style="font-weight: 600;">
+                                    <a href="{{ route('user.profile', $payout->user) }}" class="author-link">
                                         {{ $payout->user->name }}
                                     </a>
-                                    <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ $payout->user->email }}</div>
+                                    <div class="text-secondary" style="font-size: 0.78rem;">{{ $payout->user->email }}</div>
                                 </td>
-                                <td>
-                                    <strong style="font-size: 1.05rem; color: #966EBD;">
-                                        {{ number_format($payout->amount, 2, ',', ' ') }} ₽
-                                    </strong>
+                                <td class="text-brand" style="font-weight: 600; white-space: nowrap;">
+                                    {{ number_format($payout->amount, 2, ',', ' ') }} ₽
                                 </td>
                                 <td>
                                     <span class="badge badge-purple">{{ strtoupper($payout->method) }}</span>
-                                    <div style="font-size: 0.85rem; margin-top: 4px; font-family: monospace;">{{ $payout->requisites }}</div>
+                                    <div style="font-size: 0.8125rem; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">{{ $payout->requisites }}</div>
                                 </td>
-                                <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                                <td class="text-secondary" style="white-space: nowrap;">
                                     {{ $payout->created_at->format('d.m.Y H:i') }}
                                 </td>
                                 <td>
                                     <span class="badge badge-gold">На проверке</span>
                                 </td>
                                 <td style="text-align: right;">
-                                    <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
-                                        <div style="display: flex; gap: 8px; align-items: center; width: 100%; justify-content: flex-end;">
-                                            <input type="text"
-                                                   name="admin_comment"
-                                                   placeholder="Комментарий..."
-                                                   form="approve-form-{{ $payout->id }}"
-                                                   class="admin-input payout-comment-input"
-                                                   oninput="document.getElementById('reject-comment-{{ $payout->id }}').value = this.value">
+                                    <div class="payout-actions-inline">
+                                        <input type="text"
+                                               name="admin_comment"
+                                               placeholder="Комментарий..."
+                                               form="approve-form-{{ $payout->id }}"
+                                               class="admin-input payout-comment-input"
+                                               oninput="document.getElementById('reject-comment-{{ $payout->id }}').value = this.value">
 
-                                            <form id="approve-form-{{ $payout->id }}" method="POST" action="{{ route('admin.payout.approve', $payout) }}" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="nav-link1" style="padding: 6px 14px; font-size: 0.82rem; white-space: nowrap;">
-                                                    ✓ Одобрить
-                                                </button>
-                                            </form>
+                                        <form id="approve-form-{{ $payout->id }}" method="POST" action="{{ route('admin.payout.approve', $payout) }}">
+                                            @csrf
+                                            <button type="submit" class="nav-link1 btn-sm">
+                                                <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                                                <span>Одобрить</span>
+                                            </button>
+                                        </form>
 
-                                            <form id="reject-form-{{ $payout->id }}" method="POST" action="{{ route('admin.payout.reject', $payout) }}" style="display: inline;">
-                                                @csrf
-                                                <input type="hidden" id="reject-comment-{{ $payout->id }}" name="admin_comment" value="">
-                                                <button type="submit" class="btn-danger-glass" style="padding: 6px 14px; font-size: 0.82rem; white-space: nowrap;">
-                                                    ✕ Отклонить
-                                                </button>
-                                            </form>
-                                        </div>
+                                        <form id="reject-form-{{ $payout->id }}" method="POST" action="{{ route('admin.payout.reject', $payout) }}">
+                                            @csrf
+                                            <input type="hidden" id="reject-comment-{{ $payout->id }}" name="admin_comment" value="">
+                                            <button type="submit" class="btn-danger-glass btn-sm">
+                                                <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                                <span>Отклонить</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             @if($processedPayouts->isEmpty())
                                 <tr>
-                                    <td colspan="7" class="no-answers" style="text-align: center; padding: 20px;">
+                                    <td colspan="7" class="no-answers" style="text-align: center; padding: 24px;">
                                         Заявок на вывод пока не поступало
                                     </td>
                                 </tr>
@@ -156,35 +154,35 @@
 
                         {{-- Обработанные заявки --}}
                         @foreach($processedPayouts as $payout)
-                            <tr style="opacity: 0.85;">
-                                <td>#{{ $payout->id }}</td>
+                            <tr>
+                                <td class="text-secondary">#{{ $payout->id }}</td>
                                 <td>
-                                    <a href="{{ route('user.profile', $payout->user) }}" class="user-link">
+                                    <a href="{{ route('user.profile', $payout->user) }}" class="author-link">
                                         {{ $payout->user->name }}
                                     </a>
                                 </td>
-                                <td>{{ number_format($payout->amount, 2, ',', ' ') }} ₽</td>
+                                <td style="white-space: nowrap;">{{ number_format($payout->amount, 2, ',', ' ') }} ₽</td>
                                 <td>
-                                    <span style="font-size: 0.82rem;">{{ strtoupper($payout->method) }}</span>
-                                    <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 6px;">{{ Str::limit($payout->requisites, 16) }}</span>
+                                    <span style="font-weight: 500;">{{ strtoupper($payout->method) }}</span>
+                                    <span class="text-muted" style="font-size: 0.78rem; margin-left: 6px;">{{ Str::limit($payout->requisites, 16) }}</span>
                                 </td>
-                                <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                                <td class="text-secondary" style="white-space: nowrap;">
                                     {{ $payout->created_at->format('d.m.Y H:i') }}
                                 </td>
                                 <td>
                                     @if($payout->status === 'approved')
-                                        <span class="badge badge-success">Одобрена</span>
+                                        <span class="badge-success">Одобрена</span>
                                     @else
-                                        <span class="badge badge-danger">Отклонена</span>
+                                        <span class="badge-danger">Отклонена</span>
                                     @endif
                                 </td>
-                                <td style="text-align: right; font-size: 0.82rem; color: var(--text-secondary);">
+                                <td style="text-align: right;" class="text-secondary">
                                     @if($payout->admin_comment)
                                         <span title="{{ $payout->admin_comment }}">{{ Str::limit($payout->admin_comment, 30) }}</span>
                                     @else
-                                        <span>—</span>
+                                        <span class="text-muted">—</span>
                                     @endif
-                                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    <div class="text-muted" style="font-size: 0.75rem;">
                                         {{ $payout->processed_at?->format('d.m.Y H:i') }}
                                     </div>
                                 </td>
@@ -196,9 +194,12 @@
         </div>
 
         {{-- Таблица: История оплат подписки Pro --}}
-        <div class="admin-section glass-card" style="margin-top: 24px; padding: 22px;">
-            <h2 style="margin: 0 0 16px; font-size: 1.3rem;">История оплат подписки SurveyHub Pro</h2>
-            <div class="admin-table-wrapper" style="overflow-x: auto;">
+        <div class="glass-card">
+            <div class="section-title-row">
+                <h2>История оплат подписки SurveyHub Pro</h2>
+            </div>
+
+            <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
                         <tr>
@@ -216,12 +217,12 @@
                                 <td>#{{ $pm->id }}</td>
                                 <td>
                                     @if($pm->user)
-                                        <a href="{{ route('user.profile', $pm->user) }}" class="user-link" style="font-weight: 500;">
+                                        <a href="{{ route('user.profile', $pm->user) }}" class="author-link">
                                             {{ $pm->user->name }}
                                         </a>
-                                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ $pm->user->email }}</div>
+                                        <div class="text-muted" style="font-size: 0.78rem;">{{ $pm->user->email }}</div>
                                     @else
-                                        <span style="color: var(--text-muted);">Удаленный пользователь</span>
+                                        <span class="text-muted">Удаленный пользователь</span>
                                     @endif
                                 </td>
                                 <td>
@@ -233,25 +234,25 @@
                                         <span class="badge badge-muted">Демо (Mock)</span>
                                     @endif
                                 </td>
-                                <td style="font-weight: 700; color: #966EBD;">
+                                <td class="text-brand" style="font-weight: 600;">
                                     {{ number_format($pm->amount, 2, ',', ' ') }} ₽
                                 </td>
                                 <td>
                                     @if($pm->status === 'succeeded')
-                                        <span class="badge badge-success">Оплачен</span>
+                                        <span class="badge-success">Оплачен</span>
                                     @elseif($pm->status === 'canceled')
-                                        <span class="badge badge-danger">Отменен</span>
+                                        <span class="badge-danger">Отменен</span>
                                     @else
                                         <span class="badge badge-gold">В обработке</span>
                                     @endif
                                 </td>
-                                <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                                <td class="text-secondary" style="white-space: nowrap;">
                                     {{ $pm->paid_at ? $pm->paid_at->format('d.m.Y H:i') : $pm->created_at->format('d.m.Y H:i') }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="no-answers" style="text-align: center; padding: 20px;">
+                                <td colspan="6" class="no-answers" style="text-align: center; padding: 24px;">
                                     Платежей подписки пока не зарегистрировано
                                 </td>
                             </tr>

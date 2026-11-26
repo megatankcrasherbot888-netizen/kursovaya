@@ -1,12 +1,12 @@
 <footer class="glass-footer">
     <div class="footer-inner">
         <div class="footer-info">
-            <span class="badge badge-purple" style="margin-bottom: 10px;">Платформа онлайн-опросов</span>
-            <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">
+            <span class="badge badge-purple">Платформа онлайн-опросов</span>
+            <p class="footer-desc">
                 Удобный инструмент для проведения исследований, сбора обратной связи и автоматической аналитики результатов.
             </p>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 12px;">
-                © {{ date('Y') }} Все права защищены.
+            <p class="footer-copy">
+                © {{ date('Y') }} SurveyHub. Все права защищены.
             </p>
         </div>
 
@@ -33,8 +33,8 @@
                 <div class="footer-column-list">
                     <span>+7 999 888-77-66</span>
                     <span>survey@mail.ru</span>
-                    <a href="https://vk.com/radiotech_professionalitet" target="_blank">Группа в ВК</a>
-                    <a href="https://t.me/chrt_public" target="_blank">Telegram канал</a>
+                    <a href="https://vk.com/radiotech_professionalitet" target="_blank" rel="noopener noreferrer">Группа в ВК</a>
+                    <a href="https://t.me/chrt_public" target="_blank" rel="noopener noreferrer">Telegram канал</a>
                 </div>
             </div>
         </div>

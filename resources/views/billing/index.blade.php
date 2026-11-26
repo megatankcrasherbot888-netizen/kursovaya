@@ -2,13 +2,11 @@
     <div class="billing-container">
 
         <div class="billing-header">
-            <div>
-                <span class="badge badge-purple" style="margin-bottom: 8px;">Монетизация и подписка</span>
-                <h1>Управление подпиской и доходом</h1>
-                <p class="billing-subtitle">
-                    Премиум-возможности аналитики SurveyHub Pro и партнерская программа вознаграждения авторов
-                </p>
-            </div>
+            <span class="badge badge-purple">Монетизация и подписка</span>
+            <h1>Управление подпиской и доходом</h1>
+            <p class="billing-subtitle">
+                Премиум-возможности аналитики SurveyHub Pro и партнерская программа вознаграждения авторов
+            </p>
         </div>
 
         @if(session('success'))
@@ -24,14 +22,14 @@
         @endif
 
         @if(session('error'))
-            <div class="error-message">
+            <div class="error-alert">
                 {{ session('error') }}
             </div>
         @endif
 
         @if($errors->any())
-            <div class="error-message">
-                <ul style="margin: 0; padding-left: 20px;">
+            <div class="error-alert">
+                <ul style="list-style: disc; padding-left: 18px;">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -60,7 +58,7 @@
                     @if($user->is_admin)
                         <span class="badge badge-purple">Безлимитный доступ (Администратор)</span>
                     @elseif($hasPro)
-                        <span class="badge badge-success">Активен до {{ $user->pro_expires_at?->format('d.m.Y H:i') }}</span>
+                        <span class="badge-success">Активен до {{ $user->pro_expires_at?->format('d.m.Y H:i') }}</span>
                     @else
                         <span class="badge badge-muted">Бесплатный тариф</span>
                     @endif
@@ -68,34 +66,45 @@
 
                 <ul class="pro-features-list">
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check" aria-hidden="true">
+                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
                         <span><strong>ИИ-аналитика и рекомендации</strong> от нейросети GigaChat</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check" aria-hidden="true">
+                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
                         <span><strong>Расширенная статистика</strong> (доходимость, среднее время и медиана, график динамики)</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check" aria-hidden="true">
+                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
                         <span><strong>Воронка прохождения веток</strong> и распределение времени прохождения</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check" aria-hidden="true">
+                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
                         <span><strong>Сегментация аудитории</strong> и детальный просмотр анкет участников</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check" aria-hidden="true">
+                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
                         <span><strong>Экспорт отчетов</strong> в форматы Excel, CSV и PDF</span>
                     </li>
                 </ul>
 
                 <p class="pro-footnote">
-                    💡 Конструктор опросов и опросы с ветвлением остаются бесплатными для всех пользователей.
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                    <span>Конструктор опросов и опросы с ветвлением остаются бесплатными для всех пользователей.</span>
                 </p>
 
                 @if(!$user->is_admin)
                     <div class="billing-actions">
-                        <form method="POST" action="{{ route('billing.subscribe.yookassa') }}" class="w-100">
+                        <form method="POST" action="{{ route('billing.subscribe.yookassa') }}">
                             @csrf
                             <button type="submit" class="nav-link1 billing-cta-btn">
                                 @if($hasPro)
@@ -108,13 +117,15 @@
 
                         <div class="gateway-hint">
                             @if($isYooKassaLive)
-                                <span>🔒 Подключена ЮKassa (магазин {{ config('services.yookassa.shop_id') }})</span>
+                                <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <span>Подключена ЮKassa (магазин {{ config('services.yookassa.shop_id') }})</span>
                             @else
-                                <span>🧪 Демо-режим кассы (добавьте <code>YOOKASSA_SECRET_KEY</code> в .env для live-тестирования)</span>
+                                <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 9V3"/><path d="M14 9V3"/><path d="M6.86 14.37 10 9h4l3.14 5.37a2 2 0 0 1-1.72 3.01H8.58a2 2 0 0 1-1.72-3.01Z"/><path d="M7 17.5h10"/></svg>
+                                <span>Демо-режим кассы (добавьте <code>YOOKASSA_SECRET_KEY</code> в .env для live-тестирования)</span>
                             @endif
                         </div>
 
-                        <form method="POST" action="{{ route('billing.subscribe.balance') }}" class="w-100" style="margin-top: 10px;">
+                        <form method="POST" action="{{ route('billing.subscribe.balance') }}" style="margin-top: 6px;">
                             @csrf
                             @if($user->balance >= $proPrice)
                                 <button type="submit" class="nav-link2 billing-balance-btn">
@@ -144,7 +155,7 @@
                         <span class="badge badge-purple">Партнерская программа</span>
                         <h2>Баланс автора</h2>
                     </div>
-                    <div class="reward-rate-badge">
+                    <div class="reward-rate-badge tabular-nums">
                         {{ number_format($rewardPerMilestone, 0, ',', ' ') }} ₽ за {{ $milestoneStep }} прохождений
                     </div>
                 </div>
@@ -155,7 +166,7 @@
                         <div class="metric-number">
                             {{ number_format($user->balance, 2, ',', ' ') }} <span class="currency">₽</span>
                         </div>
-                        <span class="metric-subtext">Всего заработано: {{ number_format($monetizationSummary['total_credited_amount'], 2, ',', ' ') }} ₽</span>
+                        <span class="metric-subtext tabular-nums">Всего заработано: {{ number_format($monetizationSummary['total_credited_amount'], 2, ',', ' ') }} ₽</span>
                     </div>
 
                     <div class="balance-metric-card pending-bait-box">
@@ -163,12 +174,13 @@
                         <div class="metric-number text-accent">
                             {{ number_format($monetizationSummary['total_pending_amount'], 2, ',', ' ') }} <span class="currency">₽</span>
                         </div>
-                        <span class="metric-subtext">По факту (0,50 ₽ / ответ) • зачисляется при достижении 100 прохождений</span>
+                        <span class="metric-subtext">По факту (0,50 ₽ / ответ) · зачисляется при достижении 100 прохождений</span>
                     </div>
                 </div>
 
                 <div class="payout-rules-note">
-                    ℹ️ Учитываются публичные незаблокированные опросы, только авторизованные участники и прохождения от 5 секунд.
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                    <span>Учитываются публичные незаблокированные опросы, только авторизованные участники и прохождения от 5 секунд.</span>
                 </div>
 
                 <div class="payout-form-wrapper">
@@ -214,7 +226,7 @@
                         </form>
                     @else
                         <div class="payout-threshold-hint">
-                            <span class="threshold-icon">💡</span>
+                            <svg class="ui-icon" style="color: var(--brand-yellow-text); margin-top: 2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                             <div>
                                 <strong>Минимальная сумма для вывода — {{ number_format($minPayout, 0) }} ₽.</strong>
                                 <p>Накопите минимум {{ number_format($minPayout, 0) }} ₽ на доступном балансе за счет прохождений ваших публичных опросов, чтобы оформить заявку на вывод.</p>
@@ -235,7 +247,7 @@
                         Прогресс достижения каждых 100 верифицированных прохождений и накопленные средства
                     </p>
                 </div>
-                <div class="section-meta-count">
+                <div class="section-meta-count tabular-nums">
                     Верифицированных прохождений: <strong>{{ $monetizationSummary['total_verified_completions'] }}</strong>
                 </div>
             </div>
@@ -250,11 +262,11 @@
                                 </a>
                                 <div class="survey-badges">
                                     @if($item['stats']['credited_amount'] > 0)
-                                        <span class="badge badge-success">
+                                        <span class="badge-success tabular-nums">
                                             Получено наград: {{ number_format($item['stats']['credited_amount'], 2, ',', ' ') }} ₽
                                         </span>
                                     @endif
-                                    <span class="badge badge-purple">
+                                    <span class="badge badge-purple tabular-nums">
                                         Всего: {{ $item['stats']['verified_count'] }} прохождений
                                     </span>
                                 </div>
@@ -279,7 +291,7 @@
             @else
                 <div class="empty-state-box">
                     <p>У вас пока нет активных публичных опросов для монетизации.</p>
-                    <a href="{{ route('surveys.create') }}" class="nav-link1" style="display: inline-block; margin-top: 10px;">
+                    <a href="{{ route('surveys.create') }}" class="nav-link1" style="margin-top: 12px;">
                         Создать публичный опрос →
                     </a>
                 </div>
@@ -287,8 +299,8 @@
         </div>
 
         {{-- Секция: История оплат подписки Pro --}}
-        <div class="glass-card" style="margin-bottom: 24px;">
-            <div class="section-title-row" style="margin-bottom: 12px;">
+        <div class="glass-card">
+            <div class="section-title-row">
                 <div>
                     <h2>История оплат подписки Pro</h2>
                     <p class="section-description">
@@ -297,7 +309,7 @@
                 </div>
             </div>
 
-            <div class="admin-table-wrapper" style="overflow-x: auto;">
+            <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
                         <tr>
@@ -313,24 +325,24 @@
                         @forelse($payments as $pm)
                             <tr>
                                 <td>#{{ $pm->id }}</td>
-                                <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                                <td class="text-secondary">
                                     {{ $pm->created_at->format('d.m.Y H:i') }}
                                 </td>
                                 <td>
                                     @if($pm->provider === 'yookassa')
-                                        <span class="badge badge-purple" style="font-size: 0.78rem;">ЮKassa</span>
+                                        <span class="badge badge-purple">ЮKassa</span>
                                     @elseif($pm->provider === 'balance')
-                                        <span class="badge badge-success" style="font-size: 0.78rem;">С баланса</span>
+                                        <span class="badge-success">С баланса</span>
                                     @else
-                                        <span class="badge badge-muted" style="font-size: 0.78rem;">Демо</span>
+                                        <span class="badge badge-muted">Демо</span>
                                     @endif
                                 </td>
-                                <td style="font-weight: 700; color: #966EBD;">
+                                <td class="text-brand" style="font-weight: 600;">
                                     {{ number_format($pm->amount, 2, ',', ' ') }} ₽
                                 </td>
                                 <td>
                                     @if($pm->status === 'succeeded')
-                                        <span class="badge badge-success">Оплачен</span>
+                                        <span class="badge-success">Оплачен</span>
                                     @elseif($pm->status === 'pending')
                                         <span class="badge badge-gold">Не завершен</span>
                                     @elseif($pm->status === 'canceled')
@@ -341,27 +353,27 @@
                                 </td>
                                 <td style="text-align: right;">
                                     @if($pm->status === 'pending')
-                                        <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                                        <div class="admin-actions-cell">
                                             @if($pm->confirmation_url)
-                                                <a href="{{ $pm->confirmation_url }}" class="nav-link1" style="font-size: 0.78rem; padding: 4px 10px;">
+                                                <a href="{{ $pm->confirmation_url }}" class="nav-link1 btn-sm">
                                                     Продолжить оплату
                                                 </a>
                                             @endif
-                                            <form method="POST" action="{{ route('billing.payment.cancel', $pm) }}" style="display: inline;">
+                                            <form method="POST" action="{{ route('billing.payment.cancel', $pm) }}">
                                                 @csrf
-                                                <button type="submit" class="btn-danger-glass" style="font-size: 0.78rem; padding: 4px 10px;">
+                                                <button type="submit" class="btn-danger-glass btn-sm">
                                                     Отменить
                                                 </button>
                                             </form>
                                         </div>
                                     @else
-                                        <span style="font-size: 0.8rem; color: var(--text-muted);">—</span>
+                                        <span class="text-muted">—</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="no-answers" style="text-align: center; padding: 18px;">
+                                <td colspan="6" class="no-answers" style="text-align: center; padding: 20px;">
                                     История оплат пока пуста
                                 </td>
                             </tr>
@@ -377,8 +389,8 @@
             {{-- Таблица заявок на вывод --}}
             <div class="history-card glass-card">
                 <h3>Заявки на вывод средств</h3>
-                <div class="admin-table-wrapper" style="margin-top: 12px; overflow-x: auto;">
-                    <table class="admin-table">
+                <div class="admin-table-wrapper">
+                    <table class="admin-table" style="min-width: 100%;">
                         <thead>
                             <tr>
                                 <th>Дата</th>
@@ -390,21 +402,21 @@
                         <tbody>
                             @forelse($payoutRequests as $req)
                                 <tr>
-                                    <td>{{ $req->created_at->format('d.m.Y H:i') }}</td>
-                                    <td style="font-weight: 700; color: #966EBD;">
+                                    <td class="text-secondary">{{ $req->created_at->format('d.m.Y H:i') }}</td>
+                                    <td class="text-brand" style="font-weight: 600;">
                                         {{ number_format($req->amount, 2, ',', ' ') }} ₽
                                     </td>
                                     <td>
-                                        <span style="font-size: 0.85rem;">{{ strtoupper($req->method) }}</span>
-                                        <div style="font-size: 0.78rem; color: var(--text-muted);">{{ Str::limit($req->requisites, 18) }}</div>
+                                        <div style="font-weight: 500;">{{ strtoupper($req->method) }}</div>
+                                        <div class="text-muted" style="font-size: 0.76rem;">{{ Str::limit($req->requisites, 18) }}</div>
                                     </td>
                                     <td>
                                         @if($req->status === 'approved')
-                                            <span class="badge badge-success">Одобрена</span>
+                                            <span class="badge-success">Одобрена</span>
                                         @elseif($req->status === 'rejected')
-                                            <span class="badge badge-danger">Отклонена</span>
+                                            <span class="badge-danger">Отклонена</span>
                                             @if($req->admin_comment)
-                                                <div style="font-size: 0.75rem; color: #f5222d; margin-top: 2px;">{{ $req->admin_comment }}</div>
+                                                <div class="text-danger" style="font-size: 0.75rem; margin-top: 4px;">{{ $req->admin_comment }}</div>
                                             @endif
                                         @else
                                             <span class="badge badge-gold">На проверке</span>
@@ -413,7 +425,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="no-answers" style="text-align: center; padding: 18px;">
+                                    <td colspan="4" class="no-answers" style="text-align: center; padding: 20px;">
                                         Заявок на вывод пока не было
                                     </td>
                                 </tr>
@@ -426,8 +438,8 @@
             {{-- Журнал операций баланса и подписок --}}
             <div class="history-card glass-card">
                 <h3>Операции по балансу</h3>
-                <div class="admin-table-wrapper" style="margin-top: 12px; overflow-x: auto;">
-                    <table class="admin-table">
+                <div class="admin-table-wrapper">
+                    <table class="admin-table" style="min-width: 100%;">
                         <thead>
                             <tr>
                                 <th>Дата</th>
@@ -438,21 +450,21 @@
                         <tbody>
                             @forelse($balanceTransactions as $tx)
                                 <tr>
-                                    <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                                    <td class="text-secondary">
                                         {{ $tx->created_at->format('d.m.Y H:i') }}
                                     </td>
                                     <td>
-                                        <div style="font-size: 0.88rem; font-weight: 500;">
+                                        <div style="font-weight: 500;">
                                             {{ $tx->description }}
                                         </div>
                                     </td>
-                                    <td style="text-align: right; font-weight: 700; white-space: nowrap; color: {{ $tx->amount > 0 ? '#52c41a' : '#f5222d' }};">
+                                    <td class="{{ $tx->amount > 0 ? 'text-success' : 'text-danger' }}" style="text-align: right; font-weight: 600; white-space: nowrap;">
                                         {{ $tx->amount > 0 ? '+' : '' }}{{ number_format($tx->amount, 2, ',', ' ') }} ₽
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="no-answers" style="text-align: center; padding: 18px;">
+                                    <td colspan="3" class="no-answers" style="text-align: center; padding: 20px;">
                                         Операций пока не зарегистрировано
                                     </td>
                                 </tr>

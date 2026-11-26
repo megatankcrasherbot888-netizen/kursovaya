@@ -7,7 +7,7 @@
             <img src="{{ $user['avatar'] }}" alt="{{ $user['name'] }}" class="user-avatar">
             <div class="user-info">
                 <a href="{{ route('user.profile', $user['id']) }}">
-                    <span class="name" style="color: {{ $user['is_admin'] ? '#966EBD' : 'var(--text-primary)' }};">
+                    <span class="name {{ $user['is_admin'] ? 'text-brand' : '' }}">
                         {{ $user['name'] }}
                     </span>
                 </a>
@@ -15,6 +15,6 @@
             <div class="user-score">{{ $user['count'] }}</div>
         </div>
     @empty
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Пока нет активности за последний месяц.</p>
+        <p class="no-answers">Пока нет активности за последний месяц.</p>
     @endforelse
 </div>

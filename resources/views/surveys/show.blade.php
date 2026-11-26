@@ -10,19 +10,19 @@
             };
         @endphp
 
-        <div class="builder-header-bar" style="margin-bottom: 4px;">
+        <div class="survey-show-header">
             <div>
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
-                    <h1 style="font-size: 1.5rem; font-weight: 800;">{{ $survey->title }}</h1>
+                <div class="survey-show-meta">
+                    <h1>{{ $survey->title }}</h1>
                     <span class="badge">Вопросов: {{ $survey->questions->count() }}</span>
                     @if($survey->isBranched())
                         <span class="badge badge-purple">С ветвлением</span>
                     @endif
                 </div>
-                <p style="color: var(--text-secondary); font-size: 0.92rem;">
+                <p class="survey-author-line">
                     Автор:
                     <a href="{{ route('user.profile', $survey->user) }}"
-                       style="font-weight: 700; color: {{ $survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                       class="author-link {{ $survey->user->is_admin ? 'is-admin' : '' }}">
                         {{ $survey->user->name }}
                     </a>
                 </p>
@@ -31,13 +31,13 @@
         </div>
 
         @if($isPreview)
-            <div class="warning-message" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div style="flex: 1; min-width: 250px;">
+            <div class="warning-message">
+                <div class="preview-banner-text">
                     <strong>Режим предпросмотра.</strong> Вы видите опрос так, как его видят респонденты. Отправка ответов отключена, просмотры не учитываются.
                 </div>
-                <div style="display: flex; gap: 8px;">
-                    <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1" style="font-size: 0.85rem; padding: 6px 14px;">Редактировать</a>
-                    <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2" style="font-size: 0.85rem; padding: 6px 14px;">Результаты</a>
+                <div class="preview-banner-actions">
+                    <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1 btn-sm">Редактировать</a>
+                    <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2 btn-sm">Результаты</a>
                 </div>
             </div>
         @endif
@@ -46,7 +46,7 @@
             <div class="branch-progress-bar">
                 <div class="branch-progress-header">
                     <span>Шаг <strong id="branch-step-num">1</strong></span>
-                    <span id="branch-step-title" style="color: var(--text-muted); font-size: 0.85rem;">Пошаговый сценарий</span>
+                    <span id="branch-step-title" class="branch-progress-subtitle">Пошаговый сценарий</span>
                 </div>
                 <div class="branch-progress-track">
                     <div id="branch-progress-fill" class="branch-progress-fill" style="width: 25%;"></div>
@@ -58,7 +58,7 @@
               @if($survey->isBranched()) data-branched="1" @endif
               @if(!$isPreview) method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" @else onsubmit="return false;" @endif
               enctype="multipart/form-data" novalidate
-              style="display: flex; flex-direction: column; gap: 20px;">
+              class="survey-questions-form">
             @if(!$isPreview)
                 @csrf
                 <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
@@ -74,10 +74,10 @@
                             <span class="question-number-prefix">Вопрос {{ $loop->iteration }}</span>
                             {{ $question->title }}
                             @if($question->is_required)
-                                <span style="color: #966EBD; font-size: 1.3rem; margin-left: 4px;">*</span>
+                                <span class="text-brand">*</span>
                             @endif
                         </h3>
-                        <p style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">
+                        <p class="question-type-hint">
                             @if($question->type === 'single_choice') Один вариант ответа
                             @elseif($question->type === 'multiple_choice') Несколько вариантов
                             @elseif($question->type === 'dropdown') Выпадающий список
@@ -154,31 +154,31 @@
                     <div class="error-message">{{ $message }}</div>
                     @enderror
 
-                    <div class="js-step-error error-message" style="display: none; margin-top: 10px;"></div>
+                    <div class="js-step-error error-message" style="display: none;"></div>
                 </div>
             @endforeach
 
             @if($survey->isBranched())
                 <div class="branch-nav-bar">
-                    <button type="button" id="branch-prev-btn" class="nav-link2" style="display: none; padding: 12px 24px;">← Назад</button>
-                    <div style="display: flex; gap: 12px; align-items: center; margin-left: auto;">
-                        <button type="button" id="branch-next-btn" class="nav-link1" style="padding: 12px 28px;">Далее →</button>
+                    <button type="button" id="branch-prev-btn" class="nav-link2" style="display: none;">← Назад</button>
+                    <div class="branch-nav-right">
+                        <button type="button" id="branch-next-btn" class="nav-link1">Далее →</button>
                         @if(!$isPreview)
-                            <button type="submit" id="branch-submit-btn" class="nav-link1" style="display: none; padding: 12px 32px; font-size: 1rem;">
+                            <button type="submit" id="branch-submit-btn" class="nav-link1 btn-lg" style="display: none;">
                                 Завершить и отправить ответы
                             </button>
                         @else
-                            <div id="branch-preview-end" style="display: none; align-items: center; gap: 12px;">
-                                <span class="badge badge-purple" style="font-size: 0.9rem; padding: 8px 14px;">Конец ветки (предпросмотр)</span>
-                                <button type="button" id="branch-restart-btn" class="nav-link2" style="padding: 10px 18px;">Начать заново</button>
+                            <div id="branch-preview-end" class="branch-preview-end">
+                                <span class="badge badge-purple">Конец ветки (предпросмотр)</span>
+                                <button type="button" id="branch-restart-btn" class="nav-link2">Начать заново</button>
                             </div>
                         @endif
                     </div>
                 </div>
             @else
                 @if(!$isPreview)
-                    <div style="display: flex; justify-content: flex-end;">
-                        <button type="submit" class="nav-link1" style="padding: 14px 32px; font-size: 1rem;">
+                    <div class="survey-submit-row">
+                        <button type="submit" class="nav-link1 btn-lg">
                             Завершить и отправить ответы
                         </button>
                     </div>

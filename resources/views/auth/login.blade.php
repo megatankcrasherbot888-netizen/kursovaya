@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="form-container2">
-        <div style="text-align: center; margin-bottom: 24px;">
-            <span class="badge" style="margin-bottom: 8px;">Добро пожаловать</span>
+        <div class="auth-header">
+            <span class="badge badge-purple">Добро пожаловать</span>
             <h2>Вход в аккаунт</h2>
         </div>
 
@@ -36,13 +36,13 @@
                 @enderror
             </div>
 
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="auth-remember-row">
                 <input id="remember_me" type="checkbox" name="remember">
-                <label for="remember_me" style="margin: 0; cursor: pointer;">Запомнить меня</label>
+                <label for="remember_me">Запомнить меня</label>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
-                <a href="{{ route('register') }}" style="font-size: 0.9rem; font-weight: 600; color: var(--brand-purple-dark);">
+            <div class="auth-footer-row">
+                <a href="{{ route('register') }}" class="auth-alt-link">
                     Нет аккаунта?
                 </a>
                 <button type="submit" class="btn-primary">Войти</button>

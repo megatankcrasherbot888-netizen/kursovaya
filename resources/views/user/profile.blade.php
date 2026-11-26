@@ -4,36 +4,38 @@
             <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}">
 
             <div>
-                <h2 style="color: {{ $user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                <h1 class="{{ $user->is_admin ? 'text-brand' : '' }}" style="font-size: 1.4rem; font-weight: 700;">
                     {{ $user->name }}
                     @if($user->is_admin)
-                        (Администратор)
+                        <span class="badge badge-purple" style="margin-left: 6px; vertical-align: middle;">Администратор</span>
+                    @elseif($user->hasPro())
+                        <span class="badge-pro" style="margin-left: 6px;">PRO</span>
                     @endif
-                </h2>
-                <p style="color: var(--text-secondary);">
+                </h1>
+                <p class="text-secondary" style="margin-top: 4px;">
                     Дата регистрации: {{ $user->created_at->locale('ru')->isoFormat('D MMMM YYYY') }}
                 </p>
             </div>
         </div>
 
-        <h3>Статистика</h3>
+        <h3 style="font-size: 1rem; font-weight: 600;">Статистика</h3>
 
         <div class="stats-container">
             <div class="profile-stat-card">
                 <div class="stat-number">{{ $stats['takenCount'] }}</div>
-                <p style="color: var(--text-secondary);">Пройдено опросов</p>
+                <p class="text-secondary">Пройдено опросов</p>
             </div>
             <div class="profile-stat-card">
                 <div class="stat-number">{{ $stats['createdCount'] }}</div>
-                <p style="color: var(--text-secondary);">Создано опросов</p>
+                <p class="text-secondary">Создано опросов</p>
             </div>
             <div class="profile-stat-card">
                 <div class="stat-number">{{ $stats['receivedCount'] }}</div>
-                <p style="color: var(--text-secondary);">Получено ответов</p>
+                <p class="text-secondary">Получено ответов</p>
             </div>
         </div>
 
-        <h3>Созданные опросы</h3>
+        <h3 style="font-size: 1rem; font-weight: 600;">Созданные опросы</h3>
 
         @php
             $isOwner = Auth::check() && Auth::id() === $user->id;
@@ -44,17 +46,19 @@
                 <div class="survey-card">
                     <div class="survey-header">
                         <div>
-                            <h3>
-                                <a href="{{ $isOwner ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) : route('surveys.show', ['survey' => $survey, 'from_profile' => 1]) }}">
-                                    {{ $survey->title }}
-                                </a>
+                            <div class="survey-title-row">
+                                <h3>
+                                    <a href="{{ $isOwner ? route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) : route('surveys.show', ['survey' => $survey, 'from_profile' => 1]) }}">
+                                        {{ $survey->title }}
+                                    </a>
+                                </h3>
                                 @if($survey->isBranched())
-                                    <span class="badge badge-purple" style="font-size: 0.75rem; vertical-align: middle; margin-left: 6px;">С ветвлением</span>
+                                    <span class="badge badge-purple">С ветвлением</span>
                                 @endif
-                            </h3>
+                            </div>
 
                             @if($isOwner)
-                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <div class="survey-badges-row">
                                     @if($survey->access_type === 'public')
                                         <span class="badge">Публичный</span>
                                     @elseif($survey->access_type === 'registered')
@@ -76,7 +80,7 @@
                     </div>
 
                     <div class="survey-actions">
-                        <div>
+                        <div class="survey-actions-left">
                             @if($isOwner)
                                 <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from_profile' => 1]) }}" class="nav-link2">
                                     Предпросмотр
@@ -90,7 +94,7 @@
                                     Редактировать
                                 </a>
 
-                                <form action="{{ route('surveys.destroy', $survey) }}" method="POST" style="display: inline-block;">
+                                <form action="{{ route('surveys.destroy', $survey) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn-danger-glass"
@@ -110,7 +114,7 @@
                     </div>
                 </div>
             @empty
-                <p style="color: var(--text-muted);">Пользователь еще не создал ни одного опроса.</p>
+                <p class="no-answers">Пользователь еще не создал ни одного опроса.</p>
             @endforelse
 
             @include('partials.pagination', ['items' => $createdSurveys])

@@ -3,7 +3,7 @@
 
         <div class="admin-header-bar">
             <div>
-                <span class="badge" style="margin-bottom: 6px;">Администрирование</span>
+                <span class="badge badge-purple">Администрирование</span>
                 <h1>Управление опросами</h1>
             </div>
 
@@ -52,57 +52,104 @@
                 <tbody>
                 @forelse($surveys as $survey)
                     <tr>
-                        <td style="font-weight: 600;">
-                            {{ $survey->title }}
-                            @if($survey->isBranched())
-                                <span class="badge badge-purple" style="font-size: 0.75rem; vertical-align: middle; margin-left: 6px;">С ветвлением</span>
-                            @endif
+                        <td style="font-weight: 500;">
+                            <div class="survey-title-row">
+                                <span>{{ $survey->title }}</span>
+                                @if($survey->isBranched())
+                                    <span class="badge badge-purple">С ветвлением</span>
+                                @endif
+                            </div>
                         </td>
-                        <td>
+                        <td class="cell-nowrap">
                             <a href="{{ route('admin.users', ['search' => $survey->user->name]) }}"
-                               style="font-weight: 700; color: {{ $survey->user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                               class="author-link {{ $survey->user->is_admin ? 'is-admin' : '' }}">
                                 {{ $survey->user->name }}
                             </a>
                         </td>
-                        <td style="color: var(--text-secondary); font-size: 0.9rem; white-space: nowrap;">
+                        <td class="text-secondary cell-nowrap">
                             {{ $survey->created_at->format('d.m.Y H:i') }}
                         </td>
-                        <td>
+                        <td class="cell-nowrap">
                             @if($survey->is_blocked)
                                 <span class="badge-blocked">Заблокирован</span>
                             @else
                                 <span class="badge-success">Активен</span>
                             @endif
                         </td>
-                        <td>
-                            <div class="admin-actions-cell">
-                                <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'admin']) }}" class="nav-link2">
-                                    Предпросмотр
-                                </a>
-                                <a href="{{ route('surveys.results', ['survey' => $survey->id, 'from' => 'admin']) }}" class="nav-link2">
+                        <td style="text-align: right;">
+                            <div class="admin-actions-row">
+                                <a href="{{ route('surveys.results', ['survey' => $survey->id, 'from' => 'admin']) }}" class="nav-link2 btn-sm">
                                     Результаты
                                 </a>
-                                <a href="{{ route('surveys.create', ['edit' => $survey->id, 'from' => 'admin']) }}" class="nav-link1">
-                                    Редактировать
-                                </a>
-                                <form action="{{ route('admin.survey.toggle_block', $survey) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="{{ $survey->is_blocked ? 'nav-link2' : 'nav-link1' }}">
-                                        {{ $survey->is_blocked ? 'Разблокировать' : 'Заблокировать' }}
-                                    </button>
-                                </form>
-                                <form action="{{ route('admin.survey.destroy', $survey) }}" method="POST"
-                                      onsubmit="return confirm('Вы уверены? Удаление необратимо.');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn-danger-glass">Удалить</button>
-                                </form>
+
+                                <div class="admin-icon-group">
+                                    <a href="{{ route('surveys.show', ['survey' => $survey->id, 'preview' => 1, 'from' => 'admin']) }}"
+                                       class="admin-icon-btn"
+                                       data-tooltip="Предпросмотр"
+                                       aria-label="Предпросмотр">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </a>
+
+                                    <a href="{{ route('surveys.create', ['edit' => $survey->id, 'from' => 'admin']) }}"
+                                       class="admin-icon-btn"
+                                       data-tooltip="Редактировать"
+                                       aria-label="Редактировать">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 20h9"/>
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                        </svg>
+                                    </a>
+
+                                    <form action="{{ route('admin.survey.toggle_block', $survey) }}" method="POST">
+                                        @csrf
+                                        @if($survey->is_blocked)
+                                            <button type="submit"
+                                                    class="admin-icon-btn is-success-accent"
+                                                    data-tooltip="Разблокировать"
+                                                    aria-label="Разблокировать">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                                                    <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+                                                </svg>
+                                            </button>
+                                        @else
+                                            <button type="submit"
+                                                    class="admin-icon-btn is-warning-hover"
+                                                    data-tooltip="Заблокировать"
+                                                    aria-label="Заблокировать">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    </form>
+
+                                    <form action="{{ route('admin.survey.destroy', $survey) }}" method="POST"
+                                          onsubmit="return confirm('Вы уверены? Удаление необратимо.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="admin-icon-btn is-danger"
+                                                data-tooltip="Удалить"
+                                                aria-label="Удалить">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M3 6h18"/>
+                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 36px; color: var(--text-muted); font-weight: 600;">
+                        <td colspan="5" style="text-align: center; padding: 32px;" class="text-muted">
                             Опросы не найдены
                         </td>
                     </tr>

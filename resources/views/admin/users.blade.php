@@ -3,7 +3,7 @@
 
         <div class="admin-header-bar">
             <div>
-                <span class="badge" style="margin-bottom: 6px;">Администрирование</span>
+                <span class="badge badge-purple">Администрирование</span>
                 <h1>Управление пользователями</h1>
             </div>
 
@@ -55,23 +55,23 @@
                     <tr>
                         <td>
                             <a href="{{ route('user.profile', $user) }}"
-                               style="font-weight: 700; color: {{ $user->is_admin ? '#966EBD' : 'var(--text-primary)' }};">
+                               class="author-link {{ $user->is_admin ? 'is-admin' : '' }}">
                                 {{ $user->name }}
                             </a>
                         </td>
-                        <td style="color: var(--text-secondary);">{{ $user->email }}</td>
+                        <td class="text-secondary">{{ $user->email }}</td>
                         <td>
-                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
                                 @if($user->hasPro())
-                                    <span class="badge badge-gold" style="font-size: 0.78rem;">
+                                    <span class="badge badge-gold">
                                         PRO до {{ $user->pro_expires_at?->format('d.m.y') }}
                                     </span>
                                 @else
-                                    <span class="badge badge-muted" style="font-size: 0.78rem;">
+                                    <span class="badge badge-muted">
                                         Бесплатный
                                     </span>
                                 @endif
-                                <span style="font-size: 0.82rem; font-weight: 600; color: #966EBD;">
+                                <span class="text-brand" style="font-size: 0.8125rem; font-weight: 600;">
                                     {{ number_format((float) $user->balance, 2, ',', ' ') }} ₽
                                 </span>
                             </div>
@@ -102,7 +102,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="text-align: center; padding: 36px; color: var(--text-muted); font-weight: 600;">
+                        <td colspan="6" style="text-align: center; padding: 32px;" class="text-muted">
                             Пользователи не найдены
                         </td>
                     </tr>

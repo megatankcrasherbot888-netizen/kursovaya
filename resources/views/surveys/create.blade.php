@@ -52,9 +52,9 @@
         <div class="builder-header-bar">
             <div class="builder-header-title">
                 <h1>{{ $isEdit ? 'Редактирование: ' . $survey->title : 'Создание нового опроса' }}</h1>
-                <span class="badge">{{ $isEdit ? 'Редактирование' : 'Черновик' }}</span>
+                <span class="badge {{ $isEdit ? 'badge-purple' : '' }}">{{ $isEdit ? 'Редактирование' : 'Черновик' }}</span>
             </div>
-            <div style="display: flex; gap: 12px;">
+            <div class="builder-header-actions">
                 <a href="{{ $cancelUrl }}" class="nav-link2">Отмена</a>
                 <button type="submit" class="nav-link1">
                     {{ $isEdit ? 'Сохранить изменения' : 'Опубликовать опрос' }}
@@ -82,23 +82,21 @@
                     <div class="empty-state">Перетащите блоки вопросов сюда</div>
                 </div>
 
-                <div class="error-msg" style="text-align: center; font-size: 1rem; margin-top: 10px;">
+                <div class="error-msg builder-canvas-error">
                     @error('questions') {{ $message }} @enderror
                 </div>
             </div>
 
             <div class="sidebar-right">
                 <h3>Параметры опроса</h3>
-                <p class="hint" style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 16px;">
-                    Настройте доступ и сроки проведения
-                </p>
+                <p class="hint">Настройте доступ и сроки проведения</p>
 
                 <div class="setting-group">
-                    <label>Заголовок опроса</label>
-                    <input type="text" name="title"
+                    <label for="survey_title_input">Заголовок опроса</label>
+                    <input type="text" id="survey_title_input" name="title"
                            value="{{ old('title', $isEdit ? $survey->title : '') }}"
                            class="@error('title') input-error @enderror"
-                           required placeholder="Например: Оценка удобства сервиса">
+                           required placeholder="Например: Оценка сервиса">
                     <div class="error-msg">@error('title') {{ $message }} @enderror</div>
                 </div>
 
@@ -116,23 +114,23 @@
                             <span class="type-desc">Переходы по ответам, пошагово</span>
                         </label>
                     </div>
-                    <p id="branch-hint" class="hint" style="font-size: 0.8rem; margin-top: 6px; display: {{ $surveyType === 'branched' ? 'block' : 'none' }}; color: var(--brand-purple);">
+                    <p id="branch-hint" class="branch-hint-text" style="display: {{ $surveyType === 'branched' ? 'block' : 'none' }};">
                         В режиме ветвления переходы настраиваются прямо внутри карточек вопросов.
                     </p>
                 </div>
 
                 <div class="setting-group">
-                    <label>Режим доступа</label>
-                    <select name="access_type">
+                    <label for="access_type_select">Режим доступа</label>
+                    <select id="access_type_select" name="access_type">
                         @php $type = old('access_type', $isEdit ? $survey->access_type : 'public'); @endphp
-                        <option value="public" {{ $type === 'public' ? 'selected' : '' }}>Публичный (любой пользователь)</option>
+                        <option value="public" {{ $type === 'public' ? 'selected' : '' }}>Публичный (для всех)</option>
                         <option value="registered" {{ $type === 'registered' ? 'selected' : '' }}>Только зарегистрированные</option>
-                        <option value="link" {{ $type === 'link' ? 'selected' : '' }}>Доступ только по прямой ссылке</option>
+                        <option value="link" {{ $type === 'link' ? 'selected' : '' }}>Доступ по прямой ссылке</option>
                     </select>
                 </div>
 
                 <div class="setting-group">
-                    <label>Дата и время начала</label>
+                    <label for="start_date">Дата и время начала</label>
                     <input type="datetime-local" name="start_date" id="start_date"
                            class="@error('start_date') input-error @enderror"
                            value="{{ old('start_date', $defaultStartDate) }}"
@@ -141,22 +139,22 @@
                 </div>
 
                 <div class="setting-group">
-                    <label>Дата и время окончания</label>
+                    <label for="end_date_input">Дата и время окончания</label>
                     <input type="datetime-local" name="end_date" id="end_date_input"
                            class="@error('end_date') input-error @enderror"
                            value="{{ old('end_date', $isEdit && $survey->end_date ? $survey->end_date->format('Y-m-d\TH:i') : '') }}">
                     <div class="error-msg">@error('end_date') {{ $message }} @enderror</div>
                 </div>
 
-                <div class="setting-group" style="display: flex; align-items: center; gap: 10px; margin-top: 14px;">
+                <div class="setting-checkbox-row">
                     <input type="hidden" name="is_infinite" value="0">
                     <input type="checkbox" name="is_infinite" id="forever" value="1"
                            onchange="toggleEndDate()"
                         {{ old('is_infinite', $isEdit ? $survey->is_infinite : false) ? 'checked' : '' }}>
-                    <label for="forever" style="margin: 0; cursor: pointer;">Бессрочный опрос</label>
+                    <label for="forever">Бессрочный опрос</label>
                 </div>
 
-                <button type="submit" class="nav-link1" style="width: 100%; margin-top: 12px;">
+                <button type="submit" class="nav-link1 btn-full">
                     {{ $isEdit ? 'Сохранить опрос' : 'Опубликовать опрос' }}
                 </button>
             </div>
