@@ -42,7 +42,17 @@ class SurveyResultsController extends Controller
             }
         }
 
-        $survey->load(['user', 'questions.options', 'questions.answers.surveyEntry.user']);
+        if ($canManage) {
+            $survey->load(['user', 'questions.options', 'questions.answers.surveyEntry.user']);
+        } else {
+            $survey->load([
+                'user',
+                'questions' => fn ($q) => $q
+                    ->whereIn('type', \App\Models\Question::CHOICE_TYPES)
+                    ->orderBy('order')
+                    ->with(['options', 'answers']),
+            ]);
+        }
 
         if ($hasProAccess) {
             $stats = $statsService->buildSurveyAnalytics($survey);
@@ -60,7 +70,7 @@ class SurveyResultsController extends Controller
             ? $survey->entries()->with('user')->withCount('answers')->latest()->paginate(10, ['*'], 'entries_page')->withQueryString()
             : null;
 
-        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator', 'hasProAccess', 'entries'));
+        return view('surveys.results', compact('survey', 'stats', 'chartsData', 'isCreator', 'hasProAccess', 'entries', 'canManage'));
     }
 
     public function export(Survey $survey, string $format): BinaryFileResponse|JsonResponse|RedirectResponse|\Illuminate\Http\Response

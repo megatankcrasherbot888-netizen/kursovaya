@@ -283,12 +283,12 @@
             </div>
         @else
             <div class="stat-card">
-                Вы просматриваете <b>публичные результаты</b>. Полная аналитика доступна только автору.
+                Вы просматриваете публичные результаты — отображается только обезличенная статистика по вопросам с выбором вариантов. Текстовые ответы, загруженные файлы и полная аналитика доступны только автору опроса.
             </div>
         @endif
 
         <div class="results-grid">
-            @foreach($survey->questions as $question)
+            @forelse($survey->questions as $question)
                 <div class="chart-card">
                     <div class="chart-header">
                         <h4>{{ $loop->iteration }}. {{ $question->title }}</h4>
@@ -300,7 +300,7 @@
                                 <option value="pie">Круговая</option>
                                 <option value="doughnut">Пончик</option>
                             </select>
-                        @else
+                        @elseif($canManage)
                             <span class="badge">
                                 {{ $question->type === 'text_input' ? 'Текстовые ответы' : 'Загруженные файлы' }}
                             </span>
@@ -311,7 +311,7 @@
                         <div style="position: relative; height: 250px;">
                             <canvas id="chart-{{ $question->id }}"></canvas>
                         </div>
-                    @elseif($question->type === 'text_input')
+                    @elseif($canManage && $question->type === 'text_input')
                         <div class="text-answers-list">
                             @forelse($question->answers as $answer)
                                 <div class="text-answer-item">
@@ -325,28 +325,28 @@
                                 <p class="no-answers">Нет ответов</p>
                             @endforelse
                         </div>
-                    @elseif($question->type === 'file_upload')
-                        @if($isCreator || auth()->user()?->is_admin)
-                            <div class="file-answers-list">
-                                @forelse($question->answers as $answer)
-                                    <div class="file-answer-item">
-                                        <a href="{{ route('surveys.download', $answer) }}" class="file-link">
-                                            Скачать файл ({{ basename($answer->value) }})
-                                        </a>
-                                        <div class="answer-date">
-                                            {{ $answer->surveyEntry?->user?->name ?? 'Гость' }} • {{ $answer->created_at->format('d.m.Y H:i') }}
-                                        </div>
+                    @elseif($canManage && $question->type === 'file_upload')
+                        <div class="file-answers-list">
+                            @forelse($question->answers as $answer)
+                                <div class="file-answer-item">
+                                    <a href="{{ route('surveys.download', $answer) }}" class="file-link">
+                                        Скачать файл ({{ basename($answer->value) }})
+                                    </a>
+                                    <div class="answer-date">
+                                        {{ $answer->surveyEntry?->user?->name ?? 'Гость' }} • {{ $answer->created_at->format('d.m.Y H:i') }}
                                     </div>
-                                @empty
-                                    <p class="no-answers">Нет загруженных файлов</p>
-                                @endforelse
-                            </div>
-                        @else
-                            <p class="no-answers">Загружено файлов: {{ $question->answers->count() }}. Скачивание доступно только автору опроса.</p>
-                        @endif
+                                </div>
+                            @empty
+                                <p class="no-answers">Нет загруженных файлов</p>
+                            @endforelse
+                        </div>
                     @endif
                 </div>
-            @endforeach
+            @empty
+                <div class="stat-card" style="grid-column: 1 / -1;">
+                    В этом опросе нет вопросов с диаграммами. Текстовые ответы и загруженные файлы скрыты в целях конфиденциальности и доступны только автору.
+                </div>
+            @endforelse
         </div>
 
         @if(($isCreator || auth()->user()?->is_admin) && $hasProAccess)

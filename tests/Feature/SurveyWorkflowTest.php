@@ -868,4 +868,123 @@ class SurveyWorkflowTest extends TestCase
         $this->assertNotEquals($originalOpt1Id, $opt3Reloaded->id);
         $this->assertEquals($freshQ3->id, $opt3Reloaded->next_question_id);
     }
+
+    public function test_public_results_hide_text_answers_and_uploaded_files_from_guests_and_other_users(): void
+    {
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create(['name' => 'Other User']);
+        $admin = User::factory()->create(['is_admin' => true, 'name' => 'Admin User']);
+        $respondent = User::factory()->create(['name' => 'John Respondent']);
+
+        $survey = Survey::create([
+            'user_id' => $author->id,
+            'title' => 'Public Feedback Survey',
+            'access_type' => 'public',
+            'is_infinite' => true,
+        ]);
+
+        $qChoice = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Favorite Color',
+            'type' => 'single_choice',
+            'order' => 1,
+        ]);
+        $opt1 = QuestionOption::create(['question_id' => $qChoice->id, 'option_text' => 'Red']);
+        $opt2 = QuestionOption::create(['question_id' => $qChoice->id, 'option_text' => 'Blue']);
+
+        $qText = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Secret Feedback Question',
+            'type' => 'text_input',
+            'order' => 2,
+        ]);
+
+        $qFile = Question::create([
+            'survey_id' => $survey->id,
+            'title' => 'Upload Secret Document Question',
+            'type' => 'file_upload',
+            'order' => 3,
+        ]);
+
+        $entry = SurveyEntry::create([
+            'survey_id' => $survey->id,
+            'user_id' => $respondent->id,
+            'duration' => 45,
+        ]);
+
+        QuestionAnswer::create([
+            'survey_entry_id' => $entry->id,
+            'question_id' => $qChoice->id,
+            'value' => (string) $opt1->id,
+        ]);
+
+        QuestionAnswer::create([
+            'survey_entry_id' => $entry->id,
+            'question_id' => $qText->id,
+            'value' => 'Super Secret User Comment 12345',
+        ]);
+
+        QuestionAnswer::create([
+            'survey_entry_id' => $entry->id,
+            'question_id' => $qFile->id,
+            'value' => 'uploads/secret_resume.pdf',
+        ]);
+
+        // 1. Guest check
+        $guestResponse = $this->get(route('surveys.results', $survey));
+        $guestResponse->assertOk();
+        $guestResponse->assertSee('Favorite Color');
+        $guestResponse->assertDontSee('Super Secret User Comment 12345');
+        $guestResponse->assertDontSee('John Respondent');
+        $guestResponse->assertDontSee('Upload Secret Document Question');
+        $guestResponse->assertDontSee('Скачать файл');
+
+        // 2. Other user check
+        $otherResponse = $this->actingAs($otherUser)->get(route('surveys.results', $survey));
+        $otherResponse->assertOk();
+        $otherResponse->assertSee('Favorite Color');
+        $otherResponse->assertDontSee('Super Secret User Comment 12345');
+        $otherResponse->assertDontSee('John Respondent');
+        $otherResponse->assertDontSee('Upload Secret Document Question');
+        $otherResponse->assertDontSee('Скачать файл');
+
+        // 3. Author check
+        $authorResponse = $this->actingAs($author)->get(route('surveys.results', $survey));
+        $authorResponse->assertOk();
+        $authorResponse->assertSee('Favorite Color');
+        $authorResponse->assertSee('Secret Feedback Question');
+        $authorResponse->assertSee('Super Secret User Comment 12345');
+        $authorResponse->assertSee('John Respondent');
+        $authorResponse->assertSee('Upload Secret Document Question');
+        $authorResponse->assertSee('Скачать файл');
+
+        // 4. Admin check
+        $adminResponse = $this->actingAs($admin)->get(route('surveys.results', $survey));
+        $adminResponse->assertOk();
+        $adminResponse->assertSee('Favorite Color');
+        $adminResponse->assertSee('Secret Feedback Question');
+        $adminResponse->assertSee('Super Secret User Comment 12345');
+        $adminResponse->assertSee('John Respondent');
+        $adminResponse->assertSee('Upload Secret Document Question');
+        $adminResponse->assertSee('Скачать файл');
+
+        // 5. Survey with only text/file questions for guest
+        auth()->logout();
+        $textOnlySurvey = Survey::create([
+            'user_id' => $author->id,
+            'title' => 'Text Only Survey',
+            'access_type' => 'public',
+            'is_infinite' => true,
+        ]);
+        Question::create([
+            'survey_id' => $textOnlySurvey->id,
+            'title' => 'Only Text Question',
+            'type' => 'text_input',
+            'order' => 1,
+        ]);
+
+        $emptyChoiceResponse = $this->get(route('surveys.results', $textOnlySurvey));
+        $emptyChoiceResponse->assertOk();
+        $emptyChoiceResponse->assertSee('В этом опросе нет вопросов с диаграммами. Текстовые ответы и загруженные файлы скрыты в целях конфиденциальности и доступны только автору.');
+    }
 }
