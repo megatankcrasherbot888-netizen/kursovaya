@@ -505,6 +505,27 @@ function initSurveyBuilder() {
 
     if (toolsList) {
         let isDraggingTool = false;
+        const leftSidebar = toolsList.closest('.sidebar-left');
+        const canvasArea = surveyBuilder.closest('.canvas-area');
+        let dragLayerTimer = null;
+        let dragLayerObserver = null;
+
+        const setTopDragLayer = (targetEl) => {
+            if (dragLayerTimer) {
+                clearTimeout(dragLayerTimer);
+                dragLayerTimer = null;
+            }
+            leftSidebar?.classList.toggle('is-drag-layer-top', targetEl === leftSidebar);
+            canvasArea?.classList.toggle('is-drag-layer-top', targetEl === canvasArea);
+        };
+
+        const syncDragLayer = () => {
+            if (toolsList.querySelector('.sortable-ghost')) {
+                setTopDragLayer(leftSidebar);
+            } else if (surveyBuilder.querySelector('.sortable-ghost')) {
+                setTopDragLayer(canvasArea);
+            }
+        };
 
         new Sortable(toolsList, {
             group: { name: 'shared', pull: 'clone', put: false },
@@ -521,34 +542,57 @@ function initSurveyBuilder() {
             fallbackClass: 'sortable-fallback',
             onStart: () => {
                 isDraggingTool = true;
+                setTopDragLayer(leftSidebar);
+                if (dragLayerObserver) {
+                    dragLayerObserver.disconnect();
+                }
+                dragLayerObserver = new MutationObserver(syncDragLayer);
+                dragLayerObserver.observe(toolsList, { childList: true });
+                dragLayerObserver.observe(surveyBuilder, { childList: true });
                 if (emptyState) emptyState.style.display = 'none';
                 surveyBuilder.classList.add('is-dragover');
             },
+            onMove: (evt) => {
+                if (evt.to === surveyBuilder) {
+                    setTopDragLayer(canvasArea);
+                } else if (evt.to === toolsList) {
+                    setTopDragLayer(leftSidebar);
+                }
+            },
             onEnd: () => {
+                if (dragLayerObserver) {
+                    dragLayerObserver.disconnect();
+                    dragLayerObserver = null;
+                }
+                dragLayerTimer = setTimeout(() => {
+                    leftSidebar?.classList.remove('is-drag-layer-top');
+                    canvasArea?.classList.remove('is-drag-layer-top');
+                    dragLayerTimer = null;
+                }, 320);
                 surveyBuilder.classList.remove('is-dragover');
                 window.checkEmptyState();
                 setTimeout(() => { isDraggingTool = false; }, 120);
             },
         });
 
-        toolsList.querySelectorAll('.tool-item').forEach((item) => {
-            item.addEventListener('click', () => {
-                if (isDraggingTool) return;
-                const type = item.getAttribute('data-type');
-                if (!type) return;
-                if (emptyState) emptyState.style.display = 'none';
-                const newBlock = window.createQuestionBlock(type);
-                newBlock.classList.add('question-appear');
-                newBlock.addEventListener('animationend', () => {
-                    newBlock.classList.remove('question-appear');
-                }, { once: true });
-                surveyBuilder.appendChild(newBlock);
-                window.updateQuestionNumbers();
-                window.syncBranchSelects();
-                newBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                const titleInput = newBlock.querySelector('.q-title-input');
-                if (titleInput) titleInput.focus();
-            });
+        toolsList.addEventListener('click', (e) => {
+            if (isDraggingTool) return;
+            const item = e.target.closest('.tool-item');
+            if (!item || !toolsList.contains(item)) return;
+            const type = item.getAttribute('data-type');
+            if (!type) return;
+            if (emptyState) emptyState.style.display = 'none';
+            const newBlock = window.createQuestionBlock(type);
+            newBlock.classList.add('question-appear');
+            newBlock.addEventListener('animationend', () => {
+                newBlock.classList.remove('question-appear');
+            }, { once: true });
+            surveyBuilder.appendChild(newBlock);
+            window.updateQuestionNumbers();
+            window.syncBranchSelects();
+            newBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            const titleInput = newBlock.querySelector('.q-title-input');
+            if (titleInput) titleInput.focus();
         });
     }
 
@@ -761,8 +805,9 @@ function getChartThemeColors() {
         isDark,
         textColor: isDark ? '#A1A1AA' : '#52525E',
         gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 15, 25, 0.06)',
-        barLabelColor: isDark ? '#FFD089' : '#6E4499',
+        barLabelColor: isDark ? '#F4F4F6' : '#6E4499',
         legendColor: isDark ? '#F4F4F6' : '#111116',
+        sliceBorder: isDark ? '#131319' : '#FFFFFF',
     };
 }
 
@@ -789,13 +834,16 @@ function initResultsCharts() {
         }
 
         const theme = getChartThemeColors();
+        const peakCounts = (stats.peak_counts || []).map((v) => Number(v) || 0);
+        const peakMax = Math.max(1, ...peakCounts);
+
         peakChartInstance = new Chart(ctxPeak, {
             type: 'line',
             data: {
                 labels: stats.peak_dates,
                 datasets: [{
                     label: 'Прохождения',
-                    data: stats.peak_counts || [],
+                    data: peakCounts,
                     borderColor: '#966EBD',
                     backgroundColor: 'rgba(150, 110, 189, 0.10)',
                     borderWidth: 2,
@@ -809,6 +857,20 @@ function initResultsCharts() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                transitions: {
+                    hide: {
+                        animations: {
+                            x: { duration: 0 },
+                            y: { duration: 0 },
+                        },
+                    },
+                    show: {
+                        animations: {
+                            x: { duration: 0 },
+                            y: { duration: 0 },
+                        },
+                    },
+                },
                 scales: {
                     x: {
                         ticks: { color: theme.textColor },
@@ -816,7 +878,13 @@ function initResultsCharts() {
                     },
                     y: {
                         beginAtZero: true,
-                        ticks: { stepSize: 1, precision: 0, color: theme.textColor },
+                        min: 0,
+                        max: peakMax,
+                        ticks: {
+                            ...(peakMax <= 5 ? { stepSize: 1 } : {}),
+                            precision: 0,
+                            color: theme.textColor,
+                        },
                         grid: { color: theme.gridColor },
                     },
                 },
@@ -841,13 +909,15 @@ function initResultsCharts() {
         }
 
         const theme = getChartThemeColors();
-        const rawData = stats.duration_buckets_data || [];
-        const total = rawData.reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const rawData = (stats.duration_buckets_data || []).map((v) => Number(v) || 0);
+        const maxDuration = Math.max(1, ...rawData);
+        const total = rawData.reduce((acc, v) => acc + v, 0);
         const percent = total > 0
             ? rawData.map((v) => Math.round((v / total) * 1000) / 10)
             : rawData.map(() => 0);
 
         const colors = ['#966EBD', '#74549E', '#FFC26D', '#E5A850'];
+        const isCircular = type === 'pie' || type === 'doughnut';
 
         const cfg = {
             type,
@@ -857,7 +927,9 @@ function initResultsCharts() {
                     label: 'Анкет',
                     data: rawData,
                     backgroundColor: colors,
-                    borderWidth: 0,
+                    borderColor: isCircular ? theme.sliceBorder : 'transparent',
+                    borderWidth: isCircular ? 2 : 0,
+                    hoverOffset: isCircular ? 4 : 0,
                     borderRadius: type === 'bar' ? 6 : 0,
                 }],
             },
@@ -866,7 +938,7 @@ function initResultsCharts() {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        display: type === 'pie' || type === 'doughnut',
+                        display: isCircular,
                         labels: { color: theme.legendColor },
                     },
                     tooltip: {
@@ -881,7 +953,7 @@ function initResultsCharts() {
         };
 
         if (type === 'bar') {
-            cfg.options.layout = { padding: { top: 24 } };
+            cfg.options.layout = { padding: { top: 28 } };
             cfg.options.scales = {
                 x: {
                     ticks: { color: theme.textColor },
@@ -889,8 +961,11 @@ function initResultsCharts() {
                 },
                 y: {
                     beginAtZero: true,
-                    grace: '15%',
-                    ticks: { stepSize: 1, precision: 0, color: theme.textColor },
+                    ticks: {
+                        ...(maxDuration <= 5 ? { stepSize: 1 } : {}),
+                        precision: 0,
+                        color: theme.textColor,
+                    },
                     grid: { color: theme.gridColor },
                 },
             };
@@ -904,7 +979,7 @@ function initResultsCharts() {
                 formatter: (val, ctx) => (val > 0 ? `${val} (${percent[ctx.dataIndex]}%)` : ''),
                 font: { weight: '600', size: 11 },
             };
-        } else if (type === 'pie' || type === 'doughnut') {
+        } else if (isCircular) {
             cfg.options.plugins.datalabels = {
                 display: true,
                 formatter: (_value, ctx) => {
@@ -939,6 +1014,7 @@ function initResultsCharts() {
         }
 
         const theme = getChartThemeColors();
+        const isCircular = type === 'pie' || type === 'doughnut';
 
         const cfg = {
             type,
@@ -948,7 +1024,9 @@ function initResultsCharts() {
                     label: 'Ответы',
                     data: data.data,
                     backgroundColor: palette,
-                    borderWidth: 0,
+                    borderColor: isCircular ? theme.sliceBorder : 'transparent',
+                    borderWidth: isCircular ? 2 : 0,
+                    hoverOffset: isCircular ? 4 : 0,
                     borderRadius: type === 'bar' ? 6 : 0,
                 }],
             },
@@ -957,7 +1035,7 @@ function initResultsCharts() {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        display: type === 'pie' || type === 'doughnut',
+                        display: isCircular,
                         labels: { color: theme.legendColor },
                     },
                     datalabels: { display: false },

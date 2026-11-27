@@ -52,17 +52,23 @@
                 </thead>
                 <tbody>
                 @forelse($users as $user)
+                    @php
+                        $rowIsAdmin = (bool) $user->is_admin;
+                        $rowIsPro = !$rowIsAdmin && $user->hasPro();
+                    @endphp
                     <tr>
-                        <td>
+                        <td class="cell-nowrap">
                             <a href="{{ route('user.profile', $user) }}"
-                               class="author-link {{ $user->is_admin ? 'is-admin' : '' }}">
+                               class="author-link {{ $rowIsAdmin ? 'user-name-admin is-admin' : ($rowIsPro ? 'user-name-pro is-pro' : '') }}">
                                 {{ $user->name }}
                             </a>
                         </td>
                         <td class="text-secondary">{{ $user->email }}</td>
                         <td>
                             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
-                                @if($user->hasPro())
+                                @if($rowIsAdmin)
+                                    <span class="badge-admin">Администратор</span>
+                                @elseif($rowIsPro)
                                     <span class="badge badge-gold">
                                         PRO до {{ $user->pro_expires_at?->format('d.m.y') }}
                                     </span>
@@ -79,21 +85,21 @@
                         <td>
                             <span class="badge badge-purple">{{ $user->surveys_count }}</span>
                         </td>
-                        <td>
+                        <td class="cell-nowrap">
                             @if($user->is_banned)
                                 <span class="badge-blocked">Забанен</span>
                             @else
                                 <span class="badge-success">Активен</span>
                             @endif
                         </td>
-                        <td>
+                        <td style="text-align: right;">
                             <div class="admin-actions-cell">
-                                <a href="{{ route('user.profile', $user) }}" class="nav-link2">
+                                <a href="{{ route('user.profile', $user) }}" class="nav-link2 btn-sm">
                                     Профиль
                                 </a>
                                 <form action="{{ route('admin.user.toggle_ban', $user) }}" method="POST">
                                     @csrf
-                                    <button type="submit" class="{{ $user->is_banned ? 'nav-link2' : 'btn-danger-glass' }}">
+                                    <button type="submit" class="{{ $user->is_banned ? 'nav-link2 btn-sm' : 'btn-danger-glass btn-sm' }}">
                                         {{ $user->is_banned ? 'Разблокировать' : 'Заблокировать' }}
                                     </button>
                                 </form>

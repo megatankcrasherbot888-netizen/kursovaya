@@ -61,8 +61,12 @@
                             </div>
                         </td>
                         <td class="cell-nowrap">
+                            @php
+                                $sAuthorIsAdmin = (bool) $survey->user->is_admin;
+                                $sAuthorIsPro = !$sAuthorIsAdmin && $survey->user->hasPro();
+                            @endphp
                             <a href="{{ route('admin.users', ['search' => $survey->user->name]) }}"
-                               class="author-link {{ $survey->user->is_admin ? 'is-admin' : '' }}">
+                               class="author-link {{ $sAuthorIsAdmin ? 'user-name-admin is-admin' : ($sAuthorIsPro ? 'user-name-pro is-pro' : '') }}">
                                 {{ $survey->user->name }}
                             </a>
                         </td>

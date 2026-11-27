@@ -45,6 +45,7 @@ class SurveyStatsService
                 'name' => $entry->user->name,
                 'count' => (int) $entry->total,
                 'is_admin' => $entry->user->is_admin,
+                'is_pro' => !$entry->user->is_admin && $entry->user->hasPro(),
                 'avatar' => $entry->user->avatar_url,
             ])
             ->values()

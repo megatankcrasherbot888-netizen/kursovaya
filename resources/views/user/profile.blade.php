@@ -1,15 +1,28 @@
 <x-app-layout>
     <div class="profile-wrapper">
-        <div class="profile-stat-card">
-            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}">
+        @php
+            $profileIsAdmin = (bool) $user->is_admin;
+            $profileIsPro = !$profileIsAdmin && $user->hasPro();
+        @endphp
+
+        <div class="profile-stat-card {{ $profileIsAdmin ? 'profile-card-admin' : ($profileIsPro ? 'profile-card-pro' : '') }}">
+            <img src="{{ $user->avatar_url }}"
+                 alt="{{ $user->name }}"
+                 class="{{ $profileIsAdmin ? 'avatar-admin' : ($profileIsPro ? 'avatar-pro' : '') }}">
 
             <div>
-                <h1 class="{{ $user->is_admin ? 'text-brand' : '' }}" style="font-size: 1.4rem; font-weight: 700;">
-                    {{ $user->name }}
-                    @if($user->is_admin)
-                        <span class="badge badge-purple" style="margin-left: 6px; vertical-align: middle;">Администратор</span>
-                    @elseif($user->hasPro())
-                        <span class="badge-pro" style="margin-left: 6px;">PRO</span>
+                <h1 class="profile-user-heading">
+                    <span class="{{ $profileIsAdmin ? 'user-name-admin' : ($profileIsPro ? 'user-name-pro' : '') }}">{{ $user->name }}</span>
+                    @if($profileIsAdmin)
+                        <span class="badge-admin">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+                            Администратор
+                        </span>
+                    @elseif($profileIsPro)
+                        <span class="badge-pro">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
+                            PRO
+                        </span>
                     @endif
                 </h1>
                 <p class="text-secondary" style="margin-top: 4px;">
