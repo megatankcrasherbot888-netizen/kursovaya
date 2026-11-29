@@ -70,6 +70,9 @@
         @endif
 
         <form id="{{ $survey->isBranched() ? 'branched-survey-form' : 'survey-form' }}"
+              data-survey-id="{{ $survey->id }}"
+              data-is-preview="{{ $isPreview ? '1' : '0' }}"
+              data-has-validation-errors="{{ $errors->any() ? '1' : '0' }}"
               @if($survey->isBranched()) data-branched="1" @endif
               @if(!$isPreview) method="POST" action="{{ route('surveys.store_answer', $survey->id) }}" @else onsubmit="return false;" @endif
               enctype="multipart/form-data" novalidate
@@ -77,6 +80,10 @@
             @if(!$isPreview)
                 @csrf
                 <input type="hidden" name="from_profile" value="{{ request('from_profile') }}">
+                <div id="autosave-restore-bar" class="autosave-restore-bar" style="display: none;">
+                    <span>Восстановлены несохранённые ответы</span>
+                    <button type="button" id="autosave-reset-btn" class="nav-link2 btn-sm">Сбросить ответы</button>
+                </div>
             @endif
 
             @foreach($survey->questions as $question)
@@ -98,6 +105,7 @@
                             @elseif($question->type === 'dropdown') Выпадающий список
                             @elseif($question->type === 'text_input') Развернутый ответ
                             @elseif($question->type === 'file_upload') Загрузка файла
+                            @elseif($question->type === 'rating_scale') Оценка по шкале от 1 до 10
                             @endif
                         </p>
 
@@ -163,6 +171,27 @@
                                name="answers[{{ $question->id }}]"
                                class="form-control"
                             {{ $question->is_required ? 'required' : '' }}>
+
+                    @elseif($question->type === 'rating_scale')
+                        <div class="rating-scale-wrapper">
+                            <div class="rating-scale-grid" role="radiogroup" aria-label="{{ $question->title }}">
+                                @for($score = 1; $score <= 10; $score++)
+                                    <label class="rating-scale-tile">
+                                        <input type="radio"
+                                               class="sr-only"
+                                               name="answers[{{ $question->id }}]"
+                                               value="{{ $score }}"
+                                               {{ $question->is_required ? 'required' : '' }}
+                                               {{ (string) old("answers.{$question->id}") === (string) $score ? 'checked' : '' }}>
+                                        <span>{{ $score }}</span>
+                                    </label>
+                                @endfor
+                            </div>
+                            <div class="rating-scale-labels">
+                                <span>1 — Очень плохо</span>
+                                <span>10 — Отлично</span>
+                            </div>
+                        </div>
                     @endif
 
                     @error("answers.{$question->id}")

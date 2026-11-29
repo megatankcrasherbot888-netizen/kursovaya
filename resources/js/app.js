@@ -4,6 +4,7 @@ import Alpine from 'alpinejs';
 import Sortable from 'sortablejs';
 import Chart from 'chart.js/auto';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
+import QRCode from 'qrcode';
 
 window.Alpine = Alpine;
 Alpine.start();
@@ -13,7 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initSurveyBuilder();
     initResultsCharts();
     initCopyLinkButtons();
+    initShareModal();
     initBranchedSurvey();
+    initSurveyResponseAutosave();
 });
 
 function initAvatarAutoSubmit() {
@@ -61,6 +64,256 @@ function initSurveyBuilder() {
     const surveyForm = document.getElementById('survey-form');
 
     const nowValue = getLocalNowForInput();
+    const BUILDER_DRAFT_KEY = 'surveyhub_builder_draft_v1';
+    const DRAFT_IMG_DB_NAME = 'surveyhub_builder_draft_db';
+    const DRAFT_IMG_STORE = 'images';
+    const autosaveStatusEl = document.getElementById('builder-autosave-status');
+    const restoreBanner = document.getElementById('draft-restore-banner');
+    const restoreTimeEl = document.getElementById('draft-restore-time');
+    const restoreBtn = document.getElementById('draft-restore-btn');
+    const clearBtn = document.getElementById('draft-clear-btn');
+    let draftSaveTimer = null;
+    let builderDraftReady = false;
+
+    const openDraftImageDb = () => new Promise((resolve) => {
+        try {
+            if (typeof indexedDB === 'undefined') {
+                resolve(null);
+                return;
+            }
+            const req = indexedDB.open(DRAFT_IMG_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(DRAFT_IMG_STORE)) {
+                    db.createObjectStore(DRAFT_IMG_STORE, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+            req.onblocked = () => resolve(null);
+        } catch (err) {
+            resolve(null);
+        }
+    });
+
+    const saveDraftImage = async (imageId, file) => {
+        if (!imageId || !file) return false;
+        try {
+            const db = await openDraftImageDb();
+            if (!db) return false;
+            return await new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(DRAFT_IMG_STORE, 'readwrite');
+                    const store = tx.objectStore(DRAFT_IMG_STORE);
+                    store.put({
+                        id: imageId,
+                        blob: file,
+                        name: file.name || 'image.png',
+                        type: file.type || 'image/png',
+                        lastModified: file.lastModified || Date.now(),
+                    });
+                    tx.oncomplete = () => {
+                        db.close();
+                        resolve(true);
+                    };
+                    tx.onerror = () => {
+                        db.close();
+                        resolve(false);
+                    };
+                    tx.onabort = () => {
+                        db.close();
+                        resolve(false);
+                    };
+                } catch (err) {
+                    db.close();
+                    resolve(false);
+                }
+            });
+        } catch (err) {
+            return false;
+        }
+    };
+
+    const getDraftImage = async (imageId) => {
+        if (!imageId) return null;
+        try {
+            const db = await openDraftImageDb();
+            if (!db) return null;
+            return await new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(DRAFT_IMG_STORE, 'readonly');
+                    const store = tx.objectStore(DRAFT_IMG_STORE);
+                    const req = store.get(imageId);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                    tx.oncomplete = () => db.close();
+                    tx.onerror = () => db.close();
+                    tx.onabort = () => db.close();
+                } catch (err) {
+                    db.close();
+                    resolve(null);
+                }
+            });
+        } catch (err) {
+            return null;
+        }
+    };
+
+    const deleteDraftImage = async (imageId) => {
+        if (!imageId) return;
+        try {
+            const db = await openDraftImageDb();
+            if (!db) return;
+            await new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(DRAFT_IMG_STORE, 'readwrite');
+                    tx.objectStore(DRAFT_IMG_STORE).delete(imageId);
+                    tx.oncomplete = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onerror = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onabort = () => {
+                        db.close();
+                        resolve();
+                    };
+                } catch (err) {
+                    db.close();
+                    resolve();
+                }
+            });
+        } catch (err) {
+            // Ignore IndexedDB unavailability
+        }
+    };
+
+    const clearAllDraftImages = async () => {
+        try {
+            const db = await openDraftImageDb();
+            if (!db) return;
+            await new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(DRAFT_IMG_STORE, 'readwrite');
+                    tx.objectStore(DRAFT_IMG_STORE).clear();
+                    tx.oncomplete = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onerror = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onabort = () => {
+                        db.close();
+                        resolve();
+                    };
+                } catch (err) {
+                    db.close();
+                    resolve();
+                }
+            });
+        } catch (err) {
+            // Ignore IndexedDB unavailability
+        }
+    };
+
+    const formatTimeHHMM = (ts) => {
+        const d = new Date(ts || Date.now());
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    };
+
+    const collectBuilderDraft = () => {
+        const title = document.getElementById('survey_title_input')?.value ?? '';
+        const surveyTypeVal = document.querySelector('input[name="survey_type"]:checked')?.value || 'linear';
+        const accessType = document.getElementById('access_type_select')?.value || 'public';
+        const startDate = startDateInput?.value || '';
+        const endDate = endDateInput?.value || '';
+        const isInfinite = Boolean(foreverCheckbox?.checked);
+
+        const blocks = Array.from(surveyBuilder.querySelectorAll('.question-block'));
+        const keyMap = {};
+        blocks.forEach((block, idx) => {
+            const oldKey = block.dataset.questionKey || '';
+            if (oldKey) {
+                keyMap[oldKey] = 'new_' + (idx + 1);
+            }
+        });
+        const remapTarget = (target) => {
+            if (!target || target === 'end') return target || '';
+            return keyMap[target] ?? '';
+        };
+
+        const questions = blocks.map((block, idx) => {
+            const type = block.querySelector('input[name*="[type]"]')?.value || 'single_choice';
+            const qTitle = block.querySelector('.q-title-input')?.value ?? '';
+            const isRequired = Boolean(block.querySelector('input[name*="[is_required]"]')?.checked);
+            const qBranchSel = block.querySelector('.question-branch-select');
+            const rawNextTarget = qBranchSel ? (qBranchSel.value || qBranchSel.dataset.selected || '') : '';
+            const formKey = 'new_' + (idx + 1);
+
+            const options = [];
+            if (['single_choice', 'multiple_choice', 'dropdown'].includes(type)) {
+                block.querySelectorAll('.options-container .option-row').forEach((row) => {
+                    const text = row.querySelector('input[type="text"]')?.value ?? '';
+                    const optSel = row.querySelector('.option-branch-select');
+                    const rawOptNext = optSel ? (optSel.value || optSel.dataset.selected || '') : '';
+                    options.push({ text, next_target: remapTarget(rawOptNext) });
+                });
+            }
+
+            return {
+                form_key: formKey,
+                title: qTitle,
+                type,
+                is_required: isRequired,
+                next_target: remapTarget(rawNextTarget),
+                draft_image_id: block.dataset.draftImageId || null,
+                options,
+            };
+        });
+
+        return {
+            title,
+            survey_type: surveyTypeVal,
+            access_type: accessType,
+            start_date: startDate,
+            end_date: endDate,
+            is_infinite: isInfinite,
+            questions,
+            savedAt: Date.now(),
+        };
+    };
+
+    const scheduleBuilderDraftSave = () => {
+        if (config.isEdit || !builderDraftReady) return;
+        if (draftSaveTimer) clearTimeout(draftSaveTimer);
+
+        draftSaveTimer = setTimeout(() => {
+            const draft = collectBuilderDraft();
+            if (!draft.title.trim() && draft.questions.length === 0) {
+                try {
+                    localStorage.removeItem(BUILDER_DRAFT_KEY);
+                } catch (err) {
+                    // Ignore storage error
+                }
+                return;
+            }
+            try {
+                localStorage.setItem(BUILDER_DRAFT_KEY, JSON.stringify(draft));
+                if (autosaveStatusEl) {
+                    autosaveStatusEl.textContent = `Автосохранено в ${formatTimeHHMM(draft.savedAt)}`;
+                }
+                if (restoreBanner && restoreBanner.style.display !== 'none') {
+                    restoreBanner.style.display = 'none';
+                }
+            } catch (err) {
+                console.error('Builder draft autosave failed:', err);
+            }
+        }, 400);
+    };
 
     if (startDateInput) {
         if (!config.isEdit) {
@@ -121,6 +374,7 @@ function initSurveyBuilder() {
             if (downBtn) downBtn.disabled = index === blocks.length - 1;
         });
         window.checkEmptyState();
+        scheduleBuilderDraftSave();
     };
 
     window.moveQuestion = function (btn, direction) {
@@ -283,6 +537,7 @@ function initSurveyBuilder() {
                 qSelect.classList.toggle('has-branch', qSelect.value !== '');
             }
         });
+        scheduleBuilderDraftSave();
     };
 
     window.setSurveyType = function (type) {
@@ -322,7 +577,7 @@ function initSurveyBuilder() {
         div.className = 'option-row';
         div.innerHTML = `
             <div class="option-input-wrap">
-                <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант">
+                <input type="text" class="q-input validate-me" maxlength="255" name="questions[${uniqueId}][options][${optIndex}][text]" placeholder="Новый вариант">
                 <div class="error-msg"></div>
             </div>
             ${isBranchChoice ? `
@@ -346,6 +601,7 @@ function initSurveyBuilder() {
         dropdown: 'Выпадающий список',
         text_input: 'Текстовый ответ',
         file_upload: 'Загрузка файла',
+        rating_scale: 'Шкала 1–10',
     };
 
     window.createQuestionBlock = function (type, data = null) {
@@ -398,7 +654,10 @@ function initSurveyBuilder() {
                 <div class="question-block-actions">
                     <button type="button" class="btn-move btn-move-up" onclick="window.moveQuestion(this, -1)" title="Сдвинуть вверх">↑</button>
                     <button type="button" class="btn-move btn-move-down" onclick="window.moveQuestion(this, 1)" title="Сдвинуть вниз">↓</button>
-                    <button type="button" class="btn-delete" onclick="this.closest('.question-block').remove(); window.updateQuestionNumbers(); window.syncBranchSelects(); window.checkEmptyState();" title="Удалить вопрос">Удалить</button>
+                    <button type="button" class="btn-duplicate-question" onclick="window.duplicateQuestion(this)" title="Дублировать вопрос" aria-label="Дублировать вопрос">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                    <button type="button" class="btn-delete" onclick="window.removeQuestionBlock(this)" title="Удалить вопрос">Удалить</button>
                 </div>
             </div>
 
@@ -407,16 +666,23 @@ function initSurveyBuilder() {
                 <div class="question-field-group">
                     <label>Заголовок вопроса <span class="required-mark">*</span></label>
                     <input type="text" class="q-input q-title-input validate-me ${questionTitleError ? 'input-error' : ''}"
+                           maxlength="255"
                            name="questions[${uniqueId}][title]" value="${escapeHtml(titleVal)}" placeholder="Введите вопрос">
                     <div class="error-msg">${escapeHtml(questionTitleError)}</div>
                 </div>
 
                 <div class="question-setting-group">
-                    <label class="file-upload" data-has-image="${imagePath ? 'true' : 'false'}">Изображение к вопросу
-                        <input type="file" name="questions[${uniqueId}][image]" accept="image/*" class="question-image-input ${imageError ? 'input-error' : ''}">
-                        <input type="hidden" name="questions[${uniqueId}][image_deleted]" value="0" class="image-delete-flag">
-                        <span class="nav-link2 file-upload-btn">${escapeHtml(fileStatusText)}</span>
-                    </label>
+                    <div class="question-image-controls">
+                        <label class="file-upload" data-has-server-image="${imagePath ? 'true' : 'false'}">Изображение к вопросу
+                            <input type="file" name="questions[${uniqueId}][image]" accept="image/jpeg,image/png,image/gif,image/webp" class="question-image-input ${imageError ? 'input-error' : ''}">
+                            <input type="hidden" name="questions[${uniqueId}][image_deleted]" value="0" class="image-delete-flag">
+                            <span class="nav-link2 file-upload-btn">${escapeHtml(fileStatusText)}</span>
+                        </label>
+                        <button type="button" class="nav-link2 btn-sm btn-remove-question-image" style="display: ${imagePath ? 'inline-flex' : 'none'};">Удалить изображение</button>
+                    </div>
+                    <div class="question-image-preview-wrap" style="display: ${imagePath ? 'block' : 'none'};">
+                        <img src="${imagePath ? escapeHtml(imagePath) : ''}" alt="Предпросмотр изображения" class="question-image-preview">
+                    </div>
                     <div class="error-msg">${escapeHtml(imageError)}</div>
                 </div>
 
@@ -453,7 +719,7 @@ function initSurveyBuilder() {
                     <div class="option-row">
                         <div class="option-input-wrap">
                             ${hiddenOptId}
-                            <input type="text" class="q-input validate-me" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}">
+                            <input type="text" class="q-input validate-me" maxlength="255" name="questions[${uniqueId}][options][${optIndex}][text]" value="${escapeHtml(optText)}" placeholder="Ответ ${optCounter}">
                             <div class="error-msg"></div>
                         </div>
                         ${isBranchChoice ? `
@@ -471,6 +737,17 @@ function initSurveyBuilder() {
             html += `</div><div class="error-msg">${escapeHtml(optionsError)}</div><button type="button" class="nav-link2 add-option-btn" onclick="addOption(this)">+ Добавить вариант</button></div>`;
         } else if (type === 'file_upload') {
             html += `<div class="file-upload-hint">Разрешены стандартные форматы (до 2 МБ).</div>`;
+        } else if (type === 'rating_scale') {
+            const pills = Array.from({ length: 10 }, (_, idx) => `<span>${idx + 1}</span>`).join('');
+            html += `
+                <div class="rating-builder-preview" aria-hidden="true">
+                    <div class="rating-builder-pills">${pills}</div>
+                    <div class="rating-scale-labels">
+                        <span>1 — Очень плохо</span>
+                        <span>10 — Отлично</span>
+                    </div>
+                </div>
+            `;
         }
 
         const isChoiceWithBranch = ['single_choice', 'dropdown'].includes(type);
@@ -501,6 +778,148 @@ function initSurveyBuilder() {
         }
 
         return div;
+    };
+
+    const applyQuestionImagePreview = (block, file) => {
+        if (!block || !file) return;
+        const label = block.querySelector('.file-upload');
+        const span = label?.querySelector('.file-upload-btn');
+        const deleteFlag = label?.querySelector('.image-delete-flag');
+        const removeBtn = block.querySelector('.btn-remove-question-image');
+        const previewWrap = block.querySelector('.question-image-preview-wrap');
+        const previewImg = block.querySelector('.question-image-preview');
+
+        if (span) {
+            let name = file.name || 'image';
+            if (name.length > 20) name = name.slice(0, 10) + '...' + name.slice(-7);
+            span.textContent = name;
+        }
+        if (deleteFlag) deleteFlag.value = '0';
+
+        if (previewImg) {
+            if (previewImg.dataset.objectUrl) {
+                URL.revokeObjectURL(previewImg.dataset.objectUrl);
+            }
+            const objUrl = URL.createObjectURL(file);
+            previewImg.src = objUrl;
+            previewImg.dataset.objectUrl = objUrl;
+        }
+        if (previewWrap) previewWrap.style.display = 'block';
+        if (removeBtn) removeBtn.style.display = 'inline-flex';
+    };
+
+    const clearQuestionImageUI = (block, { markDeleted = false } = {}) => {
+        if (!block) return;
+        const label = block.querySelector('.file-upload');
+        const fileInput = block.querySelector('.question-image-input');
+        const span = label?.querySelector('.file-upload-btn');
+        const deleteFlag = label?.querySelector('.image-delete-flag');
+        const removeBtn = block.querySelector('.btn-remove-question-image');
+        const previewWrap = block.querySelector('.question-image-preview-wrap');
+        const previewImg = block.querySelector('.question-image-preview');
+
+        if (fileInput) fileInput.value = '';
+        if (previewImg) {
+            if (previewImg.dataset.objectUrl) {
+                URL.revokeObjectURL(previewImg.dataset.objectUrl);
+                delete previewImg.dataset.objectUrl;
+            }
+            previewImg.removeAttribute('src');
+        }
+        if (previewWrap) previewWrap.style.display = 'none';
+        if (removeBtn) removeBtn.style.display = 'none';
+        if (span) span.textContent = 'Загрузить изображение';
+
+        if (markDeleted && label?.dataset.hasServerImage === 'true') {
+            if (deleteFlag) deleteFlag.value = '1';
+        }
+    };
+
+    window.removeQuestionBlock = function (btn) {
+        const block = btn?.closest('.question-block');
+        if (!block) return;
+
+        const previewImg = block.querySelector('.question-image-preview');
+        if (previewImg?.dataset?.objectUrl) {
+            URL.revokeObjectURL(previewImg.dataset.objectUrl);
+            delete previewImg.dataset.objectUrl;
+        }
+        if (!config.isEdit && block.dataset.draftImageId) {
+            deleteDraftImage(block.dataset.draftImageId);
+            delete block.dataset.draftImageId;
+        }
+
+        block.remove();
+        window.updateQuestionNumbers();
+        window.syncBranchSelects();
+        window.checkEmptyState();
+    };
+
+    window.duplicateQuestion = function (btn) {
+        const block = btn?.closest('.question-block');
+        if (!block) return;
+
+        const type = block.querySelector('input[name*="[type]"]')?.value || 'single_choice';
+        const title = block.querySelector('.q-title-input')?.value ?? '';
+        const isRequired = Boolean(block.querySelector('input[name*="[is_required]"]')?.checked);
+        const qBranchSelect = block.querySelector('.question-branch-select');
+        const nextTarget = qBranchSelect ? (qBranchSelect.value || qBranchSelect.dataset.selected || '') : '';
+
+        const options = [];
+        if (['single_choice', 'multiple_choice', 'dropdown'].includes(type)) {
+            block.querySelectorAll('.options-container .option-row').forEach((row) => {
+                const optText = row.querySelector('input[type="text"]')?.value ?? '';
+                const optBranchSel = row.querySelector('.option-branch-select');
+                const optNextTarget = optBranchSel ? (optBranchSel.value || optBranchSel.dataset.selected || '') : '';
+                options.push({
+                    text: optText,
+                    next_target: optNextTarget,
+                });
+            });
+        }
+
+        const clonedData = {
+            title,
+            is_required: isRequired,
+            image_path: null,
+            next_target: nextTarget,
+            options,
+        };
+
+        const newBlock = window.createQuestionBlock(type, clonedData);
+        newBlock.classList.add('question-appear');
+        newBlock.addEventListener('animationend', () => {
+            newBlock.classList.remove('question-appear');
+        }, { once: true });
+
+        block.insertAdjacentElement('afterend', newBlock);
+
+        const origFile = block.querySelector('.question-image-input')?.files?.[0];
+        if (origFile) {
+            const newFileInput = newBlock.querySelector('.question-image-input');
+            if (newFileInput) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(origFile);
+                    newFileInput.files = dt.files;
+                } catch (err) {
+                    console.error('Failed to clone file input:', err);
+                }
+                applyQuestionImagePreview(newBlock, origFile);
+                if (!config.isEdit) {
+                    const newImageId = `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                    newBlock.dataset.draftImageId = newImageId;
+                    saveDraftImage(newImageId, origFile).then(() => scheduleBuilderDraftSave());
+                }
+            }
+        }
+
+        window.updateQuestionNumbers();
+        window.syncBranchSelects();
+
+        newBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const newTitleInput = newBlock.querySelector('.q-title-input');
+        if (newTitleInput) newTitleInput.focus();
     };
 
     if (toolsList) {
@@ -644,40 +1063,26 @@ function initSurveyBuilder() {
     });
 
     document.addEventListener('click', (e) => {
-        const label = e.target.closest('.file-upload');
-        if (!label) return;
+        const removeBtn = e.target.closest('.btn-remove-question-image');
+        if (!removeBtn) return;
 
-        const fileInput = label.querySelector('input[type="file"]');
-        const span = label.querySelector('span');
-        const deleteFlag = label.querySelector('.image-delete-flag');
-        const hasExistingImage = label.dataset.hasImage === 'true';
+        const block = removeBtn.closest('.question-block');
+        if (!block) return;
 
-        if (hasExistingImage && fileInput.files.length === 0) {
-            e.preventDefault();
-            if (deleteFlag) deleteFlag.value = '1';
-            span.textContent = 'Удалено (нажмите для загрузки)';
-            label.dataset.hasImage = 'false';
-            return;
-        }
-        if (fileInput.files.length > 0) {
-            e.preventDefault();
-            fileInput.value = '';
-            span.textContent = 'Загрузить изображение';
-            return;
-        }
-        if (deleteFlag?.value === '1') {
-            deleteFlag.value = '0';
-            if (span.textContent.includes('Удалено')) {
-                span.textContent = 'Загрузить изображение';
-            }
+        clearQuestionImageUI(block, { markDeleted: true });
+        if (!config.isEdit && block.dataset.draftImageId) {
+            deleteDraftImage(block.dataset.draftImageId);
+            delete block.dataset.draftImageId;
+            scheduleBuilderDraftSave();
         }
     });
 
-    document.addEventListener('change', (e) => {
+    document.addEventListener('change', async (e) => {
         if (!e.target.classList.contains('question-image-input')) return;
 
         const fileInput = e.target;
         const file = fileInput.files[0];
+        const block = fileInput.closest('.question-block');
         const container = fileInput.closest('.question-setting-group');
         const errorDiv = container?.querySelector('.error-msg');
 
@@ -685,23 +1090,41 @@ function initSurveyBuilder() {
         if (errorDiv) errorDiv.innerText = '';
         if (!file) return;
 
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/svg+xml'];
-        if (!allowedTypes.includes(file.type)) {
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        const hasAllowedType = allowedTypes.includes(file.type)
+            || (file.type === '' && /\.(jpe?g|png|gif|webp)$/i.test(file.name || ''));
+        if (!hasAllowedType) {
             fileInput.classList.add('input-error');
-            if (errorDiv) errorDiv.innerText = 'Файл должен быть изображением.';
-            fileInput.value = '';
+            if (errorDiv) errorDiv.innerText = 'Разрешены только изображения: jpeg, png, jpg, gif, webp.';
+            clearQuestionImageUI(block, { markDeleted: false });
+            if (!config.isEdit && block?.dataset.draftImageId) {
+                deleteDraftImage(block.dataset.draftImageId);
+                delete block.dataset.draftImageId;
+                scheduleBuilderDraftSave();
+            }
             return;
         }
 
-        const label = fileInput.closest('.file-upload');
-        const span = label.querySelector('span');
-        let name = file.name;
-        if (name.length > 20) name = name.slice(0, 10) + '...' + name.slice(-7);
-        span.textContent = name;
+        if (file.size > 2 * 1024 * 1024) {
+            fileInput.classList.add('input-error');
+            if (errorDiv) errorDiv.innerText = 'Размер изображения не должен превышать 2 МБ.';
+            clearQuestionImageUI(block, { markDeleted: false });
+            if (!config.isEdit && block?.dataset.draftImageId) {
+                deleteDraftImage(block.dataset.draftImageId);
+                delete block.dataset.draftImageId;
+                scheduleBuilderDraftSave();
+            }
+            return;
+        }
 
-        const deleteFlag = label.querySelector('.image-delete-flag');
-        if (deleteFlag) deleteFlag.value = '0';
-        label.dataset.hasImage = 'false';
+        applyQuestionImagePreview(block, file);
+
+        if (!config.isEdit && block) {
+            const imageId = block.dataset.draftImageId || `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            block.dataset.draftImageId = imageId;
+            await saveDraftImage(imageId, file);
+            scheduleBuilderDraftSave();
+        }
     });
 
     function showError(input, message) {
@@ -765,6 +1188,10 @@ function initSurveyBuilder() {
             if (!isValid) {
                 event.preventDefault();
                 document.querySelector('.input-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (!config.isEdit) {
+                if (draftSaveTimer) clearTimeout(draftSaveTimer);
+                localStorage.removeItem(BUILDER_DRAFT_KEY);
+                clearAllDraftImages();
             }
         });
     }
@@ -791,12 +1218,280 @@ function initSurveyBuilder() {
 
     window.setSurveyType(config.surveyType || 'linear');
 
+    const titleInput = document.getElementById('survey_title_input');
+    const templateButtons = surveyBuilder.querySelectorAll('.template-card[data-template]');
+    templateButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tplName = btn.dataset.template;
+            if (!tplName) return;
+
+            let tpl = null;
+            if (tplName === 'nps') {
+                tpl = {
+                    surveyType: 'linear',
+                    title: 'Оценка качества сервиса',
+                    questions: [
+                        {
+                            title: 'Насколько вероятно, что вы порекомендуете нас друзьям и коллегам?',
+                            type: 'rating_scale',
+                            is_required: true,
+                        },
+                        {
+                            title: 'Как часто вы пользуетесь нашим сервисом?',
+                            type: 'single_choice',
+                            is_required: true,
+                            options: ['Ежедневно', 'Несколько раз в неделю', 'Раз в месяц', 'Впервые'],
+                        },
+                        {
+                            title: 'Что нам стоит улучшить в первую очередь?',
+                            type: 'text_input',
+                            is_required: false,
+                        },
+                    ],
+                };
+            } else if (tplName === 'branched') {
+                const k1 = 'new_' + (questionCounter++);
+                const k2 = 'new_' + (questionCounter++);
+                const k3 = 'new_' + (questionCounter++);
+                const k4 = 'new_' + (questionCounter++);
+                tpl = {
+                    surveyType: 'branched',
+                    title: 'Персонализированный опрос',
+                    questions: [
+                        {
+                            form_key: k1,
+                            title: 'Вы уже пользовались нашим сервисом?',
+                            type: 'single_choice',
+                            is_required: true,
+                            options: [
+                                { text: 'Да, пользуюсь регулярно', next_target: k2 },
+                                { text: 'Нет, ещё не пробовал(а)', next_target: k3 },
+                                { text: 'Пропустить опрос', next_target: 'end' },
+                            ],
+                        },
+                        {
+                            form_key: k2,
+                            title: 'Что вам нравится больше всего?',
+                            type: 'single_choice',
+                            is_required: true,
+                            next_target: k4,
+                            options: ['Скорость работы', 'Дизайн и удобство', 'Функциональность'],
+                        },
+                        {
+                            form_key: k3,
+                            title: 'Что мешает вам начать пользоваться сервисом?',
+                            type: 'text_input',
+                            is_required: false,
+                            next_target: k4,
+                        },
+                        {
+                            form_key: k4,
+                            title: 'Оцените общее впечатление о платформе (1–10)',
+                            type: 'rating_scale',
+                            is_required: false,
+                            next_target: 'end',
+                        },
+                    ],
+                };
+            } else if (tplName === 'feedback') {
+                tpl = {
+                    surveyType: 'linear',
+                    title: 'Обратная связь по продукту',
+                    questions: [
+                        {
+                            title: 'Каким разделом продукта вы пользуетесь чаще всего?',
+                            type: 'single_choice',
+                            is_required: true,
+                            options: ['Конструктор опросов', 'Аналитика и графики', 'Личный кабинет', 'Экспорт данных'],
+                        },
+                        {
+                            title: 'Какие функции для вас наиболее полезны?',
+                            type: 'multiple_choice',
+                            is_required: false,
+                            options: ['Шаблоны опросов', 'Ветвление сценариев', 'ИИ-отчёты', 'QR-коды для шеринга'],
+                        },
+                        {
+                            title: 'Оцените удобство продукта в целом (1–10)',
+                            type: 'rating_scale',
+                            is_required: true,
+                        },
+                    ],
+                };
+            } else if (tplName === 'hr_pulse') {
+                tpl = {
+                    surveyType: 'linear',
+                    title: 'Опрос вовлечённости и комфорта команды',
+                    questions: [
+                        {
+                            title: 'Насколько вероятно, что вы порекомендуете нашу компанию как место работы? (eNPS)',
+                            type: 'rating_scale',
+                            is_required: true,
+                        },
+                        {
+                            title: 'Как вы оцениваете текущую рабочую нагрузку?',
+                            type: 'single_choice',
+                            is_required: true,
+                            options: ['Комфортная', 'Иногда бывает перегрузка', 'Постоянно высокая', 'Могу брать больше задач'],
+                        },
+                        {
+                            title: 'Что для вас важнее всего в рабочих процессах?',
+                            type: 'multiple_choice',
+                            is_required: false,
+                            options: ['Гибкий график / удалёнка', 'Понятные задачи и обратная связь', 'Обучение и рост', 'Атмосфера в команде'],
+                        },
+                        {
+                            title: 'Что стоит улучшить в работе команды в ближайший месяц?',
+                            type: 'text_input',
+                            is_required: false,
+                        },
+                    ],
+                };
+            }
+
+            if (!tpl) return;
+
+            clearAllDraftImages();
+
+            if (titleInput && !titleInput.value.trim()) {
+                titleInput.value = tpl.title;
+            }
+
+            if (emptyState) emptyState.style.display = 'none';
+
+            tpl.questions.forEach((q) => {
+                const block = window.createQuestionBlock(q.type, q);
+                block.classList.add('question-appear');
+                block.addEventListener('animationend', () => {
+                    block.classList.remove('question-appear');
+                }, { once: true });
+                surveyBuilder.appendChild(block);
+            });
+
+            window.setSurveyType(tpl.surveyType);
+            window.updateQuestionNumbers();
+            window.syncBranchSelects();
+            scheduleBuilderDraftSave();
+        });
+    });
+
     document.addEventListener('change', (e) => {
         if (e.target.classList.contains('branch-select')) {
             e.target.dataset.selected = e.target.value;
             e.target.classList.toggle('has-branch', e.target.value !== '');
         }
     });
+
+    if (!config.isEdit && surveyForm) {
+        surveyForm.addEventListener('input', scheduleBuilderDraftSave);
+        surveyForm.addEventListener('change', scheduleBuilderDraftSave);
+
+        if (!config.hasErrors && surveyBuilder.querySelectorAll('.question-block').length === 0) {
+            try {
+                const rawDraft = localStorage.getItem(BUILDER_DRAFT_KEY);
+                if (rawDraft) {
+                    const parsed = JSON.parse(rawDraft);
+                    const hasContent = parsed && typeof parsed === 'object' && (
+                        (typeof parsed.title === 'string' && parsed.title.trim() !== '')
+                        || (Array.isArray(parsed.questions) && parsed.questions.length > 0)
+                    );
+
+                    if (hasContent && restoreBanner) {
+                        if (restoreTimeEl) {
+                            restoreTimeEl.textContent = formatTimeHHMM(parsed.savedAt);
+                        }
+                        restoreBanner.style.display = 'flex';
+
+                        const restoreBuilderDraft = async (draftData) => {
+                            builderDraftReady = false;
+                            const accessSel = document.getElementById('access_type_select');
+                            if (titleInput && typeof draftData.title === 'string') titleInput.value = draftData.title;
+                            if (accessSel && draftData.access_type) accessSel.value = draftData.access_type;
+                            if (startDateInput && draftData.start_date && (!config.ekbMinDate || draftData.start_date >= config.ekbMinDate)) {
+                                startDateInput.value = draftData.start_date;
+                            }
+                            if (foreverCheckbox) {
+                                foreverCheckbox.checked = Boolean(draftData.is_infinite);
+                                window.toggleEndDate();
+                            }
+                            if (endDateInput && !draftData.is_infinite && draftData.end_date) {
+                                endDateInput.value = draftData.end_date;
+                            }
+
+                            surveyBuilder.querySelectorAll('.question-block').forEach((b) => b.remove());
+                            questionCounter = 1;
+
+                            const draftQuestions = Array.isArray(draftData.questions) ? draftData.questions : [];
+                            for (const q of draftQuestions) {
+                                const match = String(q?.form_key || '').match(/^new_(\d+)$/);
+                                if (match) {
+                                    const num = parseInt(match[1], 10);
+                                    if (num >= questionCounter) questionCounter = num + 1;
+                                }
+                                if (q && q.type) {
+                                    const block = window.createQuestionBlock(q.type, q);
+                                    surveyBuilder.appendChild(block);
+
+                                    if (q.draft_image_id) {
+                                        const rec = await getDraftImage(q.draft_image_id);
+                                        if (rec && rec.blob) {
+                                            const file = new File([rec.blob], rec.name || 'image.png', {
+                                                type: rec.type || rec.blob.type || 'image/png',
+                                                lastModified: rec.lastModified || Date.now(),
+                                            });
+                                            const fileInput = block.querySelector('.question-image-input');
+                                            if (fileInput) {
+                                                try {
+                                                    const dt = new DataTransfer();
+                                                    dt.items.add(file);
+                                                    fileInput.files = dt.files;
+                                                } catch (err) {
+                                                    console.error('DataTransfer restore failed:', err);
+                                                }
+                                            }
+                                            block.dataset.draftImageId = q.draft_image_id;
+                                            applyQuestionImagePreview(block, file);
+                                        }
+                                    }
+                                }
+                            }
+
+                            window.setSurveyType(draftData.survey_type || 'linear');
+                            window.updateQuestionNumbers();
+                            window.syncBranchSelects();
+                            if (emptyState && draftQuestions.length > 0) {
+                                emptyState.style.display = 'none';
+                            }
+                            restoreBanner.style.display = 'none';
+                            if (autosaveStatusEl) {
+                                autosaveStatusEl.textContent = `Восстановлено (${formatTimeHHMM(draftData.savedAt)})`;
+                            }
+                            builderDraftReady = true;
+                            window.showToast('Черновик восстановлен', 'success');
+                        };
+
+                        if (restoreBtn) {
+                            restoreBtn.addEventListener('click', () => {
+                                restoreBuilderDraft(parsed);
+                            });
+                        }
+
+                        if (clearBtn) {
+                            clearBtn.addEventListener('click', () => {
+                                localStorage.removeItem(BUILDER_DRAFT_KEY);
+                                clearAllDraftImages();
+                                restoreBanner.style.display = 'none';
+                                if (autosaveStatusEl) autosaveStatusEl.textContent = '';
+                            });
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Builder draft restore check failed:', err);
+            }
+        }
+
+        builderDraftReady = true;
+    }
 }
 
 function getChartThemeColors() {
@@ -805,10 +1500,26 @@ function getChartThemeColors() {
         isDark,
         textColor: isDark ? '#A1A1AA' : '#52525E',
         gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 15, 25, 0.06)',
-        barLabelColor: isDark ? '#F4F4F6' : '#6E4499',
+        barLabelColor: isDark ? '#F4F4F6' : '#111116',
         legendColor: isDark ? '#F4F4F6' : '#111116',
         sliceBorder: isDark ? '#131319' : '#FFFFFF',
+        brandPalette: isDark
+            ? ['#A37BCE', '#FFC26D', '#7B52A8', '#E6A349', '#C4AAE3', '#F7DB9E']
+            : ['#966EBD', '#FFC26D', '#6F4698', '#E09A3E', '#BBA0D8', '#F5D693'],
     };
+}
+
+function getRatingColors(labels, isDark) {
+    const coral = isDark ? '#E57A86' : '#D96B78';
+    const yellow = '#FFC26D';
+    const purple = isDark ? '#A87FD1' : '#966EBD';
+
+    return (labels || []).map((lbl) => {
+        const n = parseInt(String(lbl), 10);
+        if (n >= 9) return purple;
+        if (n >= 7) return yellow;
+        return coral;
+    });
 }
 
 function initResultsCharts() {
@@ -818,29 +1529,90 @@ function initResultsCharts() {
     Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     Chart.defaults.font.size = 12;
 
-    const { chartsData = {}, stats = {} } = window.resultsConfig || {};
+    const cfgRoot = window.resultsConfig || {};
+    const state = {
+        chartsData: cfgRoot.chartsData || {},
+        stats: cfgRoot.stats || {},
+        totalEntries: Number(cfgRoot.totalEntries || 0),
+        latestEntryId: cfgRoot.latestEntryId ?? null,
+    };
+
     const chartInstances = {};
     const chartTypes = {};
     let peakChartInstance = null;
     let durationChartInstance = null;
     let durationChartType = 'bar';
+    let timeOfDayChartInstance = null;
+    let timeOfDayChartType = 'bar';
+
+    function initFilterControls() {
+        const form = document.getElementById('results-filter-form');
+        const segmentInput = document.getElementById('results-segment-input');
+        const filterQSelect = document.getElementById('results-filter-q');
+        const filterValSelect = document.getElementById('results-filter-val');
+        if (!form) return;
+
+        form.querySelectorAll('.filter-seg-btn[data-segment]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (segmentInput) {
+                    segmentInput.value = btn.dataset.segment || 'all';
+                }
+                form.submit();
+            });
+        });
+
+        const questionsList = Array.isArray(cfgRoot.filterableQuestions) ? cfgRoot.filterableQuestions : [];
+        const populateOptions = (qId, selectedVal = '') => {
+            if (!filterValSelect) return;
+            filterValSelect.innerHTML = '';
+
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = 'Выберите ответ...';
+            filterValSelect.appendChild(defaultOpt);
+
+            const q = questionsList.find((item) => String(item.id) === String(qId));
+            if (!q || !Array.isArray(q.options) || q.options.length === 0) {
+                filterValSelect.disabled = true;
+                return;
+            }
+
+            q.options.forEach((opt) => {
+                const optionEl = document.createElement('option');
+                optionEl.value = String(opt.value);
+                optionEl.textContent = String(opt.label);
+                if (String(selectedVal) !== '' && String(opt.value) === String(selectedVal)) {
+                    optionEl.selected = true;
+                }
+                filterValSelect.appendChild(optionEl);
+            });
+            filterValSelect.disabled = false;
+        };
+
+        if (filterQSelect && filterValSelect) {
+            populateOptions(filterQSelect.value || cfgRoot.currentFilterQ || '', cfgRoot.currentFilterVal || '');
+            filterQSelect.addEventListener('change', () => {
+                populateOptions(filterQSelect.value, '');
+            });
+        }
+    }
 
     function createPeakChart() {
         const ctxPeak = document.getElementById('peakChart');
-        if (!ctxPeak || !stats.peak_dates) return;
+        if (!ctxPeak || !state.stats.peak_dates) return;
 
         if (peakChartInstance) {
             peakChartInstance.destroy();
         }
 
         const theme = getChartThemeColors();
-        const peakCounts = (stats.peak_counts || []).map((v) => Number(v) || 0);
+        const peakCounts = (state.stats.peak_counts || []).map((v) => Number(v) || 0);
         const peakMax = Math.max(1, ...peakCounts);
 
         peakChartInstance = new Chart(ctxPeak, {
             type: 'line',
             data: {
-                labels: stats.peak_dates,
+                labels: state.stats.peak_dates,
                 datasets: [{
                     label: 'Прохождения',
                     data: peakCounts,
@@ -852,11 +1624,15 @@ function initResultsCharts() {
                     pointBackgroundColor: '#966EBD',
                     fill: true,
                     tension: 0.35,
+                    clip: false,
                 }],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 18, right: 12, left: 4, bottom: 4 },
+                },
                 transitions: {
                     hide: {
                         animations: {
@@ -898,31 +1674,26 @@ function initResultsCharts() {
         });
     }
 
-    function createDurationChart(type = 'bar') {
-        const ctxDuration = document.getElementById('durationChart');
-        if (!ctxDuration || !stats.duration_buckets_labels) return;
-
-        durationChartType = type;
-
-        if (durationChartInstance) {
-            durationChartInstance.destroy();
-        }
+    function buildBucketChart(canvasId, labelsKey, dataKey, colors, type = 'bar') {
+        const canvas = document.getElementById(canvasId);
+        const labels = state.stats[labelsKey];
+        if (!canvas || !labels) return null;
 
         const theme = getChartThemeColors();
-        const rawData = (stats.duration_buckets_data || []).map((v) => Number(v) || 0);
-        const maxDuration = Math.max(1, ...rawData);
-        const total = rawData.reduce((acc, v) => acc + v, 0);
-        const percent = total > 0
-            ? rawData.map((v) => Math.round((v / total) * 1000) / 10)
-            : rawData.map(() => 0);
-
-        const colors = ['#966EBD', '#74549E', '#FFC26D', '#E5A850'];
+        const rawData = (state.stats[dataKey] || []).map((v) => Number(v) || 0);
+        const maxVal = Math.max(1, ...rawData);
         const isCircular = type === 'pie' || type === 'doughnut';
+
+        const getPercents = () => {
+            const arr = (state.stats[dataKey] || []).map((v) => Number(v) || 0);
+            const sum = arr.reduce((acc, v) => acc + v, 0);
+            return sum > 0 ? arr.map((v) => Math.round((v / sum) * 1000) / 10) : arr.map(() => 0);
+        };
 
         const cfg = {
             type,
             data: {
-                labels: stats.duration_buckets_labels,
+                labels,
                 datasets: [{
                     label: 'Анкет',
                     data: rawData,
@@ -943,7 +1714,10 @@ function initResultsCharts() {
                     },
                     tooltip: {
                         callbacks: {
-                            label: (context) => `${context.label}: ${context.raw} (${percent[context.dataIndex]}%)`,
+                            label: (context) => {
+                                const pct = getPercents()[context.dataIndex] ?? 0;
+                                return `${context.label}: ${context.raw} (${pct}%)`;
+                            },
                         },
                     },
                     datalabels: { display: false },
@@ -956,13 +1730,34 @@ function initResultsCharts() {
             cfg.options.layout = { padding: { top: 28 } };
             cfg.options.scales = {
                 x: {
-                    ticks: { color: theme.textColor },
+                    ticks: {
+                        color: theme.textColor,
+                        autoSkip: false,
+                        maxRotation: 0,
+                        minRotation: 0,
+                        font: { size: 11 },
+                        callback(value) {
+                            const raw = String(this.getLabelForValue(value) ?? '');
+                            if (raw === 'Более 10 мин') {
+                                return ['> 10', 'мин'];
+                            }
+                            if (raw.includes(' (')) {
+                                const idx = raw.indexOf(' (');
+                                return [raw.slice(0, idx), raw.slice(idx + 1)];
+                            }
+                            if (raw.length >= 7 && raw.includes(' ')) {
+                                const lastSpace = raw.lastIndexOf(' ');
+                                return [raw.slice(0, lastSpace), raw.slice(lastSpace + 1)];
+                            }
+                            return raw;
+                        },
+                    },
                     grid: { display: false },
                 },
                 y: {
                     beginAtZero: true,
                     ticks: {
-                        ...(maxDuration <= 5 ? { stepSize: 1 } : {}),
+                        ...(maxVal <= 5 ? { stepSize: 1 } : {}),
                         precision: 0,
                         color: theme.textColor,
                     },
@@ -976,14 +1771,18 @@ function initResultsCharts() {
                 clamp: true,
                 clip: false,
                 color: theme.barLabelColor,
-                formatter: (val, ctx) => (val > 0 ? `${val} (${percent[ctx.dataIndex]}%)` : ''),
+                formatter: (val, ctx) => {
+                    if (val <= 0) return '';
+                    const pct = getPercents()[ctx.dataIndex] ?? 0;
+                    return `${val} (${pct}%)`;
+                },
                 font: { weight: '600', size: 11 },
             };
         } else if (isCircular) {
             cfg.options.plugins.datalabels = {
                 display: true,
                 formatter: (_value, ctx) => {
-                    const p = percent[ctx.dataIndex];
+                    const p = getPercents()[ctx.dataIndex] ?? 0;
                     return p > 5 ? `${p}%` : '';
                 },
                 color: '#fff',
@@ -993,20 +1792,35 @@ function initResultsCharts() {
             };
         }
 
-        durationChartInstance = new Chart(ctxDuration, cfg);
+        return new Chart(canvas, cfg);
     }
 
+    function createDurationChart(type = 'bar') {
+        durationChartType = type;
+        if (durationChartInstance) {
+            durationChartInstance.destroy();
+        }
+        const theme = getChartThemeColors();
+        durationChartInstance = buildBucketChart('durationChart', 'duration_buckets_labels', 'duration_buckets_data', theme.brandPalette, type);
+    }
+
+    function createTimeOfDayChart(type = 'bar') {
+        timeOfDayChartType = type;
+        if (timeOfDayChartInstance) {
+            timeOfDayChartInstance.destroy();
+        }
+        const theme = getChartThemeColors();
+        timeOfDayChartInstance = buildBucketChart('timeOfDayChart', 'time_of_day_labels', 'time_of_day_data', theme.brandPalette.slice(0, 4), type);
+    }
+
+    initFilterControls();
     createPeakChart();
     createDurationChart();
-
-    const palette = [
-        '#966EBD', '#FFC26D', '#74549E', '#E5A850', '#B392D4',
-        '#FFD699', '#64748B', '#5BA88F', '#D97777', '#8B9DC3',
-    ];
+    createTimeOfDayChart();
 
     function createQuestionChart(canvasId, type, qId) {
         const canvas = document.getElementById(canvasId);
-        const data = chartsData[qId];
+        const data = state.chartsData[qId];
         if (!canvas || !data) return;
 
         if (chartInstances[canvasId]) {
@@ -1015,6 +1829,15 @@ function initResultsCharts() {
 
         const theme = getChartThemeColors();
         const isCircular = type === 'pie' || type === 'doughnut';
+        const isRating = Boolean(data.is_rating) || (
+            Array.isArray(data.labels)
+            && data.labels.length === 10
+            && String(data.labels[0]) === '1'
+            && String(data.labels[9]) === '10'
+        );
+        const bgColors = isRating
+            ? getRatingColors(data.labels, theme.isDark)
+            : (data.labels || []).map((_, idx) => theme.brandPalette[idx % theme.brandPalette.length]);
 
         const cfg = {
             type,
@@ -1023,7 +1846,7 @@ function initResultsCharts() {
                 datasets: [{
                     label: 'Ответы',
                     data: data.data,
-                    backgroundColor: palette,
+                    backgroundColor: bgColors,
                     borderColor: isCircular ? theme.sliceBorder : 'transparent',
                     borderWidth: isCircular ? 2 : 0,
                     hoverOffset: isCircular ? 4 : 0,
@@ -1041,7 +1864,11 @@ function initResultsCharts() {
                     datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (context) => `${context.label}: ${context.raw} (${data.percent[context.dataIndex]}%)`,
+                            label: (context) => {
+                                const latest = state.chartsData[qId];
+                                const pct = latest?.percent?.[context.dataIndex] ?? 0;
+                                return `${context.label}: ${context.raw} (${pct}%)`;
+                            },
                         },
                     },
                 },
@@ -1050,12 +1877,18 @@ function initResultsCharts() {
         };
 
         if (type === 'bar') {
+            const maxVal = Math.max(1, ...(data.data || []).map((v) => Number(v) || 0));
             cfg.options.indexAxis = 'y';
             cfg.options.scales = {
                 x: {
                     beginAtZero: true,
                     ticks: {
-                        stepSize: 1,
+                        ...(maxVal <= 5 ? { stepSize: 1 } : {}),
+                        precision: 0,
+                        maxRotation: 0,
+                        minRotation: 0,
+                        autoSkip: true,
+                        maxTicksLimit: 8,
                         callback: (value) => (Number.isInteger(value) ? value : null),
                         color: theme.textColor,
                     },
@@ -1066,20 +1899,25 @@ function initResultsCharts() {
                     ticks: { color: theme.textColor },
                 },
             };
-            cfg.options.layout = { padding: { right: 42 } };
+            cfg.options.layout = { padding: { right: 52 } };
             cfg.options.plugins.datalabels = {
                 anchor: 'end',
                 align: 'right',
-                clamp: true,
+                clamp: false,
                 clip: false,
-                formatter: (_value, ctx) => `${data.percent[ctx.dataIndex]}%`,
+                formatter: (_value, ctx) => {
+                    const latest = state.chartsData[qId];
+                    const pct = latest?.percent?.[ctx.dataIndex] ?? 0;
+                    return `${pct}%`;
+                },
                 color: theme.barLabelColor,
                 font: { weight: '600', size: 11 },
             };
-        } else if (type === 'pie' || type === 'doughnut') {
+        } else if (isCircular) {
             cfg.options.plugins.datalabels = {
                 formatter: (_value, ctx) => {
-                    const percent = data.percent[ctx.dataIndex];
+                    const latest = state.chartsData[qId];
+                    const percent = latest?.percent?.[ctx.dataIndex] ?? 0;
                     return percent > 5 ? `${percent}%` : '';
                 },
                 color: '#fff',
@@ -1095,20 +1933,227 @@ function initResultsCharts() {
 
     window.updateChartType = (canvasId, newType, qId) => createQuestionChart(canvasId, newType, qId);
     window.updateDurationChartType = (newType) => createDurationChart(newType);
+    window.updateTimeOfDayChartType = (newType) => createTimeOfDayChart(newType);
 
-    Object.keys(chartsData).forEach((qId) => {
+    Object.keys(state.chartsData).forEach((qId) => {
         createQuestionChart('chart-' + qId, 'bar', qId);
     });
 
     window.addEventListener('themechange', () => {
         createPeakChart();
         createDurationChart(durationChartType);
+        createTimeOfDayChart(timeOfDayChartType);
 
-        Object.keys(chartsData).forEach((qId) => {
+        Object.keys(state.chartsData).forEach((qId) => {
             const canvasId = 'chart-' + qId;
             const currentType = chartTypes[canvasId] || 'bar';
             createQuestionChart(canvasId, currentType, qId);
         });
+    });
+
+    // Live-обновление результатов
+    const liveBtn = document.getElementById('live-toggle-btn');
+    let liveEnabled = true;
+
+    if (liveBtn) {
+        liveBtn.addEventListener('click', () => {
+            liveEnabled = !liveEnabled;
+            liveBtn.classList.toggle('is-live', liveEnabled);
+            liveBtn.setAttribute('aria-pressed', liveEnabled ? 'true' : 'false');
+        });
+    }
+
+    function applyLivePayload(payload) {
+        const nextStats = payload.stats || {};
+        const nextCharts = payload.chartsData || {};
+
+        state.stats = { ...state.stats, ...nextStats };
+        state.chartsData = nextCharts;
+        state.totalEntries = Number(payload.total_entries ?? state.totalEntries);
+        state.latestEntryId = payload.latest_entry_id ?? state.latestEntryId;
+
+        const setStatText = (key, val) => {
+            const el = document.querySelector(`[data-live-stat="${key}"]`);
+            if (el && val !== undefined && val !== null) el.textContent = val;
+        };
+
+        setStatText('total_entries', payload.total_entries);
+        setStatText('total_entries_inline', payload.total_entries);
+        setStatText('unfiltered_total_entries', payload.unfiltered_total_entries);
+        setStatText('basic_total_entries', payload.total_entries);
+
+        if (nextStats.completion_rate !== undefined) {
+            setStatText('completion_rate', nextStats.completion_rate);
+        }
+        if (nextStats.avg_time !== undefined) {
+            setStatText('avg_time', nextStats.avg_time);
+        }
+        if (nextStats.median_time !== undefined) {
+            setStatText(
+                'median_min_max',
+                `Медиана: ${nextStats.median_time} · Мин: ${nextStats.min_time} · Макс: ${nextStats.max_time}`
+            );
+        }
+        if (nextStats.authorized_percent !== undefined) {
+            setStatText('authorized_percent', `${nextStats.authorized_percent}%`);
+            setStatText(
+                'audience_sub',
+                `Авторизованные: ${nextStats.authorized_entries} · Гости: ${nextStats.guest_entries} · Верифицировано (≥5с): ${nextStats.verified_entries}`
+            );
+            const barEl = document.querySelector('[data-live-stat="audience_bar_width"]');
+            if (barEl) barEl.style.width = `${nextStats.authorized_percent}%`;
+        }
+        if (nextStats.peak_time_of_day !== undefined) {
+            setStatText('peak_time_of_day', `Пик: ${nextStats.peak_time_of_day}`);
+        }
+
+        if (peakChartInstance && Array.isArray(nextStats.peak_counts)) {
+            const counts = nextStats.peak_counts.map((v) => Number(v) || 0);
+            const pMax = Math.max(1, ...counts);
+            peakChartInstance.data.labels = nextStats.peak_dates || peakChartInstance.data.labels;
+            peakChartInstance.data.datasets[0].data = counts;
+            peakChartInstance.options.scales.y.max = pMax;
+            if (peakChartInstance.options?.scales?.y?.ticks) {
+                peakChartInstance.options.scales.y.ticks.stepSize = pMax <= 5 ? 1 : undefined;
+            }
+            peakChartInstance.update('none');
+        }
+
+        if (durationChartInstance && Array.isArray(nextStats.duration_buckets_data)) {
+            const durData = nextStats.duration_buckets_data.map((v) => Number(v) || 0);
+            durationChartInstance.data.datasets[0].data = durData;
+            if (durationChartInstance.options?.scales?.y?.ticks) {
+                const durMax = Math.max(1, ...durData);
+                durationChartInstance.options.scales.y.ticks.stepSize = durMax <= 5 ? 1 : undefined;
+            }
+            durationChartInstance.update('none');
+        }
+
+        if (timeOfDayChartInstance && Array.isArray(nextStats.time_of_day_data)) {
+            const todData = nextStats.time_of_day_data.map((v) => Number(v) || 0);
+            timeOfDayChartInstance.data.datasets[0].data = todData;
+            if (timeOfDayChartInstance.options?.scales?.y?.ticks) {
+                const todMax = Math.max(1, ...todData);
+                timeOfDayChartInstance.options.scales.y.ticks.stepSize = todMax <= 5 ? 1 : undefined;
+            }
+            timeOfDayChartInstance.update('none');
+        }
+
+        const theme = getChartThemeColors();
+        Object.keys(nextCharts).forEach((qId) => {
+            const qData = nextCharts[qId];
+            const instance = chartInstances['chart-' + qId];
+            if (instance && qData) {
+                const isRating = Boolean(qData.is_rating) || (
+                    Array.isArray(qData.labels)
+                    && qData.labels.length === 10
+                    && String(qData.labels[0]) === '1'
+                    && String(qData.labels[9]) === '10'
+                );
+                instance.data.labels = qData.labels;
+                instance.data.datasets[0].data = qData.data;
+                instance.data.datasets[0].backgroundColor = isRating
+                    ? getRatingColors(qData.labels, theme.isDark)
+                    : (qData.labels || []).map((_, idx) => theme.brandPalette[idx % theme.brandPalette.length]);
+                if (instance.options?.scales?.x?.ticks) {
+                    const qMax = Math.max(1, ...(qData.data || []).map((v) => Number(v) || 0));
+                    instance.options.scales.x.ticks.stepSize = qMax <= 5 ? 1 : undefined;
+                }
+                instance.update('none');
+            }
+
+            if (qData?.rating_summary) {
+                const rs = qData.rating_summary;
+                const avgEl = document.querySelector(`[data-live-rating-avg="${qId}"]`);
+                const medEl = document.querySelector(`[data-live-rating-median="${qId}"]`);
+                const npsEl = document.querySelector(`[data-live-rating-nps="${qId}"]`);
+                const barDet = document.querySelector(`[data-live-rating-bar-det="${qId}"]`);
+                const barPas = document.querySelector(`[data-live-rating-bar-pas="${qId}"]`);
+                const barPro = document.querySelector(`[data-live-rating-bar-pro="${qId}"]`);
+                const legDet = document.querySelector(`[data-live-rating-leg-det="${qId}"]`);
+                const legPas = document.querySelector(`[data-live-rating-leg-pas="${qId}"]`);
+                const legPro = document.querySelector(`[data-live-rating-leg-pro="${qId}"]`);
+                const barWrap = barDet?.closest('.nps-bar-wrap');
+
+                if (avgEl) avgEl.textContent = `${Number(rs.average).toFixed(1)} / 10`;
+                if (medEl) medEl.textContent = String(rs.median);
+                if (npsEl) {
+                    const npsInt = parseInt(rs.nps, 10) || 0;
+                    npsEl.textContent = npsInt > 0 ? `+${npsInt}` : String(npsInt);
+                    npsEl.classList.remove('nps-good', 'nps-mid', 'nps-bad');
+                    npsEl.classList.add(npsInt >= 30 ? 'nps-good' : (npsInt >= 0 ? 'nps-mid' : 'nps-bad'));
+                }
+                if (barDet) barDet.style.width = `${rs.detractors_pct}%`;
+                if (barPas) barPas.style.width = `${rs.passives_pct}%`;
+                if (barPro) barPro.style.width = `${rs.promoters_pct}%`;
+                if (legDet) legDet.textContent = `Критики (1–6) ${rs.detractors_pct}%`;
+                if (legPas) legPas.textContent = `Нейтралы (7–8) ${rs.passives_pct}%`;
+                if (legPro) legPro.textContent = `Промоутеры (9–10) ${rs.promoters_pct}%`;
+                if (barWrap) {
+                    barWrap.title = `Критики (1–6): ${rs.detractors_pct}% · Нейтралы (7–8): ${rs.passives_pct}% · Промоутеры (9–10): ${rs.promoters_pct}%`;
+                }
+            }
+        });
+    }
+
+    if (cfgRoot.liveUrl) {
+        setInterval(async () => {
+            if (!liveEnabled || document.hidden) return;
+            try {
+                const res = await fetch(cfgRoot.liveUrl, {
+                    headers: { 'Accept': 'application/json' },
+                });
+                if (!res.ok) return;
+                const payload = await res.json();
+                const changed = Number(payload.total_entries) !== Number(state.totalEntries)
+                    || (payload.latest_entry_id ?? null) !== (state.latestEntryId ?? null);
+
+                if (changed) {
+                    applyLivePayload(payload);
+                    window.showToast('Получен новый ответ — статистика обновлена!', 'success');
+                }
+            } catch (err) {
+                console.error('Live poll error:', err);
+            }
+        }, 5000);
+    }
+
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-download-chart]');
+        if (!btn) return;
+        e.preventDefault();
+
+        const canvasId = btn.getAttribute('data-download-chart');
+        const sourceCanvas = canvasId ? document.getElementById(canvasId) : null;
+        if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const pad = Math.round(24 * dpr);
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const bgColor = isDark ? '#131319' : '#FFFFFF';
+
+        const offscreen = document.createElement('canvas');
+        offscreen.width = sourceCanvas.width + pad * 2;
+        offscreen.height = sourceCanvas.height + pad * 2;
+
+        const ctx = offscreen.getContext('2d');
+        if (!ctx) return;
+
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+        ctx.drawImage(sourceCanvas, pad, pad);
+
+        const rawFilename = btn.getAttribute('data-chart-filename') || canvasId || 'chart';
+        const safeFilename = rawFilename.replace(/[^a-zA-Z0-9_-]/g, '_') || 'chart';
+
+        const a = document.createElement('a');
+        a.href = offscreen.toDataURL('image/png');
+        a.download = `${safeFilename}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        window.showToast('График сохранён в PNG', 'success');
     });
 }
 
@@ -1205,6 +2250,121 @@ function initCopyLinkButtons() {
     });
 }
 
+function initShareModal() {
+    const modal = document.getElementById('share-survey-modal');
+    if (!modal) return;
+
+    const closeBtn = document.getElementById('share-modal-close-btn');
+    const urlInput = document.getElementById('share-survey-url-input');
+    const nameEl = document.getElementById('share-modal-survey-name');
+    const copyBtn = document.getElementById('share-copy-btn');
+    const downloadBtn = document.getElementById('share-download-qr-btn');
+    const qrCanvas = document.getElementById('share-qr-canvas');
+    const tgLink = document.getElementById('share-tg-link');
+    const vkLink = document.getElementById('share-vk-link');
+    const waLink = document.getElementById('share-wa-link');
+
+    let currentSurveyId = '';
+
+    const closeModal = () => {
+        modal.style.display = 'none';
+        document.body.classList.remove('share-modal-open');
+    };
+
+    window.openShareModal = function (url, title = '', surveyId = '') {
+        if (!url) return;
+
+        const cleanTitle = String(title || '').trim();
+        currentSurveyId = String(surveyId || '').trim();
+        if (nameEl) nameEl.textContent = cleanTitle || 'Опрос SurveyHub';
+        if (urlInput) urlInput.value = url;
+
+        if (tgLink) {
+            tgLink.href = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(cleanTitle)}`;
+        }
+        if (vkLink) {
+            vkLink.href = `https://vk.com/share.php?url=${encodeURIComponent(url)}&title=${encodeURIComponent(cleanTitle)}`;
+        }
+        if (waLink) {
+            const waText = cleanTitle ? `${cleanTitle} ${url}` : url;
+            waLink.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+        }
+
+        modal.style.display = 'flex';
+        document.body.classList.add('share-modal-open');
+
+        if (qrCanvas) {
+            QRCode.toCanvas(qrCanvas, url, {
+                width: 200,
+                margin: 2,
+                color: {
+                    dark: '#111116',
+                    light: '#FFFFFF',
+                },
+            }, (err) => {
+                if (err) {
+                    console.error('QR generation failed:', err);
+                }
+            });
+        }
+    };
+
+    if (copyBtn && urlInput) {
+        copyBtn.addEventListener('click', async () => {
+            const copied = await window.copyTextToClipboard(urlInput.value);
+            if (copied) {
+                window.showToast('Ссылка на опрос скопирована в буфер обмена!', 'success');
+            } else {
+                window.showToast('Не удалось скопировать ссылку.', 'error');
+            }
+        });
+    }
+
+    if (downloadBtn && qrCanvas) {
+        downloadBtn.addEventListener('click', () => {
+            try {
+                const dataUrl = qrCanvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = `survey-qr-${currentSurveyId || 'link'}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (err) {
+                console.error('QR download failed:', err);
+                window.showToast('Не удалось скачать QR-код.', 'error');
+            }
+        });
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeModal);
+    }
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.style.display !== 'none') {
+            closeModal();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('.js-open-share');
+        if (!trigger) return;
+        e.preventDefault();
+
+        const url = trigger.getAttribute('data-share-url') || '';
+        const title = trigger.getAttribute('data-share-title') || '';
+        const id = trigger.getAttribute('data-share-id') || '';
+        window.openShareModal(url, title, id);
+    });
+}
+
 function initBranchedSurvey() {
     const config = window.branchedSurveyConfig;
     if (!config || !config.questions || !config.questions.length) return;
@@ -1288,7 +2448,7 @@ function initBranchedSurvey() {
         if (!q.is_required) return true;
 
         let hasAnswer = false;
-        if (q.type === 'single_choice') {
+        if (q.type === 'single_choice' || q.type === 'rating_scale') {
             hasAnswer = !!card.querySelector(`input[name="answers[${currentId}]"]:checked`);
         } else if (q.type === 'multiple_choice') {
             hasAnswer = !!card.querySelector(`input[name="answers[${currentId}][]"]:checked`);
@@ -1484,5 +2644,194 @@ function initBranchedSurvey() {
         }
     }
 
+    window.syncBranchedSurveyUI = updateNavButtons;
+
+    window.resetBranchedSurveyState = () => {
+        cards.forEach((card) => {
+            const errorBox = card.querySelector('.js-step-error');
+            if (errorBox) {
+                errorBox.style.display = 'none';
+                errorBox.textContent = '';
+            }
+        });
+        history = [orderedIds[0]];
+        currentId = orderedIds[0];
+        updateView();
+    };
+
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+            cards.forEach((c) => c.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = false;
+            }));
+        }
+    });
+
     updateView();
+}
+
+function initSurveyResponseAutosave() {
+    const form = document.querySelector('form.survey-questions-form[data-survey-id]');
+    if (!form || form.dataset.isPreview === '1') return;
+
+    const surveyId = form.dataset.surveyId;
+    if (!surveyId) return;
+
+    const STORAGE_KEY = 'surveyhub_answers_draft_' + surveyId;
+    const hasServerErrors = form.dataset.hasValidationErrors === '1';
+    const restoreBar = document.getElementById('autosave-restore-bar');
+    const resetBtn = document.getElementById('autosave-reset-btn');
+    let saveTimer = null;
+
+    const collectAnswers = () => {
+        const answers = {};
+        const elements = form.querySelectorAll('input[name^="answers["], select[name^="answers["], textarea[name^="answers["]');
+
+        elements.forEach((el) => {
+            if (el.type === 'file' || el.name === '_token') return;
+
+            if (el.type === 'radio') {
+                if (el.checked) {
+                    answers[el.name] = el.value;
+                }
+            } else if (el.type === 'checkbox') {
+                if (!Array.isArray(answers[el.name])) {
+                    answers[el.name] = [];
+                }
+                if (el.checked) {
+                    answers[el.name].push(el.value);
+                }
+            } else if (el.value !== '') {
+                answers[el.name] = el.value;
+            }
+        });
+
+        Object.keys(answers).forEach((key) => {
+            if (Array.isArray(answers[key]) && answers[key].length === 0) {
+                delete answers[key];
+            }
+        });
+
+        return answers;
+    };
+
+    const scheduleSave = () => {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            const answers = collectAnswers();
+            if (Object.keys(answers).length === 0) {
+                localStorage.removeItem(STORAGE_KEY);
+                return;
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    answers,
+                    savedAt: Date.now(),
+                }));
+            } catch (err) {
+                console.error('Answer autosave error:', err);
+            }
+        }, 300);
+    };
+
+    // Восстановление сохранённых ответов при загрузке (если нет ошибок валидации Laravel)
+    if (!hasServerErrors) {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const savedAnswers = parsed && typeof parsed === 'object' ? parsed.answers : null;
+
+                if (savedAnswers && typeof savedAnswers === 'object') {
+                    let restoredCount = 0;
+
+                    Object.entries(savedAnswers).forEach(([fieldName, val]) => {
+                        const matching = Array.from(form.elements).filter((el) => el.name === fieldName);
+                        if (!matching.length) return;
+
+                        matching.forEach((el) => {
+                            if (el.type === 'file') return;
+
+                            if (el.type === 'radio') {
+                                if (String(el.value) === String(val)) {
+                                    el.checked = true;
+                                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                                    restoredCount++;
+                                }
+                            } else if (el.type === 'checkbox') {
+                                if (Array.isArray(val) && val.map(String).includes(String(el.value))) {
+                                    el.checked = true;
+                                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                                    restoredCount++;
+                                }
+                            } else if (typeof val === 'string' && val !== '') {
+                                if (el.tagName === 'SELECT') {
+                                    const hasOpt = Array.from(el.options).some((opt) => String(opt.value) === val);
+                                    if (!hasOpt) return;
+                                }
+                                el.value = val;
+                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                                el.dispatchEvent(new Event('change', { bubbles: true }));
+                                restoredCount++;
+                            }
+                        });
+                    });
+
+                    if (restoredCount > 0) {
+                        if (typeof window.syncBranchedSurveyUI === 'function') {
+                            window.syncBranchedSurveyUI();
+                        }
+                        if (restoreBar) {
+                            restoreBar.style.display = 'flex';
+                        }
+                    }
+                }
+            }
+        } catch (err) {
+            console.error('Answer restore error:', err);
+        }
+    }
+
+    form.addEventListener('input', scheduleSave);
+    form.addEventListener('change', scheduleSave);
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            if (saveTimer) clearTimeout(saveTimer);
+            localStorage.removeItem(STORAGE_KEY);
+
+            form.reset();
+            form.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach((el) => {
+                el.checked = false;
+            });
+            form.querySelectorAll('textarea').forEach((el) => {
+                el.value = '';
+            });
+            form.querySelectorAll('select').forEach((el) => {
+                el.selectedIndex = 0;
+            });
+            form.querySelectorAll('input[type="file"]').forEach((el) => {
+                el.value = '';
+            });
+            form.querySelectorAll('.js-step-error').forEach((el) => {
+                el.style.display = 'none';
+                el.textContent = '';
+            });
+
+            if (typeof window.resetBranchedSurveyState === 'function') {
+                window.resetBranchedSurveyState();
+            }
+
+            if (restoreBar) {
+                restoreBar.style.display = 'none';
+            }
+        });
+    }
+
+    form.addEventListener('submit', (e) => {
+        if (!e.defaultPrevented) {
+            if (saveTimer) clearTimeout(saveTimer);
+            localStorage.removeItem(STORAGE_KEY);
+        }
+    });
 }

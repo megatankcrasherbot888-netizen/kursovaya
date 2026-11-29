@@ -12,12 +12,23 @@
 
         $savedQuestions = old('questions');
         if ($savedQuestions) {
+            $existingImages = $isEdit
+                ? $survey->questions->pluck('image_path', 'id')->all()
+                : [];
             $normalized = [];
             foreach ($savedQuestions as $k => $q) {
                 if (isset($q['options']) && is_array($q['options'])) {
                     $q['options'] = array_values($q['options']);
                 }
-                $normalized[] = array_merge($q, ['form_key' => (string) $k]);
+                $qId = $q['id'] ?? null;
+                $wasDeleted = ($q['image_deleted'] ?? '0') === '1';
+                $imagePath = (!$wasDeleted && $qId && !empty($existingImages[$qId]))
+                    ? asset('storage/' . $existingImages[$qId])
+                    : null;
+                $normalized[] = array_merge($q, [
+                    'form_key' => (string) $k,
+                    'image_path' => $imagePath,
+                ]);
             }
             $savedQuestions = $normalized;
         } elseif ($isEdit) {
@@ -53,6 +64,9 @@
             <div class="builder-header-title">
                 <h1>{{ $isEdit ? 'Редактирование: ' . $survey->title : 'Создание нового опроса' }}</h1>
                 <span class="badge {{ $isEdit ? 'badge-purple' : '' }}">{{ $isEdit ? 'Редактирование' : 'Черновик' }}</span>
+                @if(!$isEdit)
+                    <span id="builder-autosave-status" class="builder-autosave-status" aria-live="polite"></span>
+                @endif
             </div>
             <div class="builder-header-actions">
                 <a href="{{ $cancelUrl }}" class="nav-link2">Отмена</a>
@@ -62,24 +76,62 @@
             </div>
         </div>
 
+        @if(!$isEdit)
+            <div id="draft-restore-banner" class="draft-restore-banner" style="display: none;">
+                <div class="draft-restore-text">
+                    <span>Найден несохранённый черновик (<strong id="draft-restore-time">--:--</strong>)</span>
+                </div>
+                <div class="draft-restore-actions">
+                    <button type="button" id="draft-restore-btn" class="nav-link1 btn-sm">Восстановить</button>
+                    <button type="button" id="draft-clear-btn" class="nav-link2 btn-sm">Очистить</button>
+                </div>
+            </div>
+        @endif
+
         <div class="builder-container">
             <div class="sidebar-left">
                 <div class="sidebar-left-content">
                     <h3>Добавить вопрос</h3>
                     <p class="hint">Перетащите блок на холст или нажмите, чтобы добавить</p>
                     <div id="tools-list">
-                        <div class="tool-item" data-type="single_choice" title="Нажмите или перетащите">Один вариант</div>
-                        <div class="tool-item" data-type="multiple_choice" title="Нажмите или перетащите">Несколько вариантов</div>
-                        <div class="tool-item" data-type="dropdown" title="Нажмите или перетащите">Выпадающий список</div>
-                        <div class="tool-item" data-type="text_input" title="Нажмите или перетащите">Текстовый ответ</div>
-                        <div class="tool-item" data-type="file_upload" title="Нажмите или перетащите">Загрузка файла</div>
+                        <div class="tool-item" data-type="single_choice" title="Нажмите или перетащите"><span>Один вариант</span></div>
+                        <div class="tool-item" data-type="multiple_choice" title="Нажмите или перетащите"><span>Несколько вариантов</span></div>
+                        <div class="tool-item" data-type="dropdown" title="Нажмите или перетащите"><span>Выпадающий список</span></div>
+                        <div class="tool-item" data-type="text_input" title="Нажмите или перетащите"><span>Текстовый ответ</span></div>
+                        <div class="tool-item" data-type="file_upload" title="Нажмите или перетащите"><span>Загрузка файла</span></div>
+                        <div class="tool-item" data-type="rating_scale" title="Нажмите или перетащите"><span>Шкала 1–10</span></div>
                     </div>
                 </div>
             </div>
 
             <div class="canvas-area">
                 <div id="survey-builder" class="drop-zone @error('questions') input-error @enderror">
-                    <div class="empty-state">Перетащите блоки вопросов сюда</div>
+                    <div class="empty-state">
+                        <div class="empty-state-title">Перетащите блоки вопросов сюда</div>
+                        @if(!$isEdit)
+                            <div class="builder-templates">
+                                <p class="builder-templates-label">Или начните с готового шаблона:</p>
+                                <div class="builder-templates-grid">
+                                    <button type="button" class="template-card" data-template="nps">
+                                        <span class="template-card-title">Оценка сервиса (NPS)</span>
+                                        <span class="template-card-desc">Шкала 1–10, частота и отзыв</span>
+                                    </button>
+                                    <button type="button" class="template-card" data-template="branched">
+                                        <span class="template-card-title">С ветвлением</span>
+                                        <span class="template-card-desc">4 вопроса с логикой переходов</span>
+                                    </button>
+                                    <button type="button" class="template-card" data-template="feedback">
+                                        <span class="template-card-title">Обратная связь</span>
+                                        <span class="template-card-desc">Выбор, чекбоксы и оценка 1–10</span>
+                                    </button>
+                                    <button type="button" class="template-card" data-template="hr_pulse">
+                                        <span class="template-card-title">HR-опрос команды</span>
+                                        <span class="template-card-desc">eNPS, нагрузка, приоритеты и отзыв</span>
+                                    </button>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="error-msg builder-canvas-error">
@@ -94,6 +146,7 @@
                 <div class="setting-group">
                     <label for="survey_title_input">Заголовок опроса</label>
                     <input type="text" id="survey_title_input" name="title"
+                           maxlength="255"
                            value="{{ old('title', $isEdit ? $survey->title : '') }}"
                            class="@error('title') input-error @enderror"
                            required placeholder="Например: Оценка сервиса">
@@ -165,6 +218,7 @@
         window.surveyConfig = {
             isEdit: @json($isEdit),
             surveyType: @json($surveyType),
+            hasErrors: @json($errors->any()),
             errors: @json($errors->getMessages()),
             ekbMinDate: @json($ekbMinDateFormatted),
             savedQuestions: @json($savedQuestions ?? [])

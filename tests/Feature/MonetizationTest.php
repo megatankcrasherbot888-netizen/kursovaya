@@ -557,7 +557,10 @@ class MonetizationTest extends TestCase
         $author = User::factory()->create(['pro_expires_at' => now()->addDays(30)]);
         $respondent = User::factory()->create();
 
-        // 1. Линейный опрос с разной длительностью прохождения
+        $tz = config('app.timezone');
+        $baseDay = Carbon::now($tz)->subDay()->startOfDay();
+
+        // 1. Линейный опрос с разной длительностью прохождения (все 6 корзин) и разным временем суток
         $survey = Survey::create([
             'user_id' => $author->id,
             'title' => 'Linear Survey Stats',
@@ -567,24 +570,37 @@ class MonetizationTest extends TestCase
             'start_date' => Carbon::now()->subDays(2),
         ]);
 
-        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 10]);
-        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 45]);
-        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 100]);
-        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 200]);
+        // <30s (10s, ночь 02:00), 30-60s (45s, утро 09:00), 1-3m (100s, день 13:00), 3-5m (200s, день 15:00), 5-10m (420s, вечер 20:00), >10m (720s, день 14:00)
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 10, 'created_at' => $baseDay->copy()->setTime(2, 0)]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 45, 'created_at' => $baseDay->copy()->setTime(9, 0)]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 100, 'created_at' => $baseDay->copy()->setTime(13, 0)]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 200, 'created_at' => $baseDay->copy()->setTime(15, 0)]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => $respondent->id, 'duration' => 420, 'created_at' => $baseDay->copy()->setTime(20, 0)]);
+        SurveyEntry::create(['survey_id' => $survey->id, 'user_id' => null, 'duration' => 720, 'created_at' => $baseDay->copy()->setTime(14, 0)]);
 
         $statsService = app(SurveyStatsService::class);
         $analytics = $statsService->buildSurveyAnalytics($survey);
 
-        $this->assertEquals(4, $analytics['total_entries']);
-        $this->assertEquals(2, $analytics['authorized_entries']);
-        $this->assertEquals(2, $analytics['guest_entries']);
+        $this->assertEquals(6, $analytics['total_entries']);
+        $this->assertEquals(3, $analytics['authorized_entries']);
+        $this->assertEquals(3, $analytics['guest_entries']);
         $this->assertEquals(50.0, $analytics['authorized_percent']);
-        $this->assertEquals(2, $analytics['verified_entries']);
+        $this->assertEquals(3, $analytics['verified_entries']);
 
         $this->assertEquals('00:10', $analytics['min_time']);
-        $this->assertEquals('03:20', $analytics['max_time']);
-        $this->assertEquals('01:13', $analytics['median_time']);
-        $this->assertEquals([1, 1, 1, 1], $analytics['duration_buckets_data']);
+        $this->assertEquals('12:00', $analytics['max_time']);
+        $this->assertEquals('02:30', $analytics['median_time']);
+        $this->assertEquals(
+            ['До 30 сек', '30–60 сек', '1–3 мин', '3–5 мин', '5–10 мин', 'Более 10 мин'],
+            $analytics['duration_buckets_labels']
+        );
+        $this->assertEquals([1, 1, 1, 1, 1, 1], $analytics['duration_buckets_data']);
+        $this->assertEquals(
+            ['Ночь (00–06)', 'Утро (06–12)', 'День (12–18)', 'Вечер (18–24)'],
+            $analytics['time_of_day_labels']
+        );
+        $this->assertEquals([1, 1, 3, 1], $analytics['time_of_day_data']);
+        $this->assertEquals('День (12–18)', $analytics['peak_time_of_day']);
         $this->assertEmpty($analytics['branch_funnel']);
 
         // 2. Ветвящийся опрос для проверки branch_funnel

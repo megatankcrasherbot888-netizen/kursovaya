@@ -13,7 +13,7 @@
                 <label for="avatar_upload_input" class="nav-link2">
                     Сменить аватар
                 </label>
-                <input id="avatar_upload_input" name="avatar" type="file" accept="image/*" style="display: none;">
+                <input id="avatar_upload_input" name="avatar" type="file" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;">
 
                 @if($user->avatar_path)
                     <button type="submit" name="remove_avatar" value="1" class="btn-danger-glass">

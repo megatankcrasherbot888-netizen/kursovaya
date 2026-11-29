@@ -28,31 +28,52 @@ class SurveySummarySheet implements FromCollection, WithTitle, WithHeadings, Sho
         $data = collect();
 
         foreach ($survey->questions as $question) {
-            if (!$question->isChoice()) {
-                continue;
-            }
-
-            $summary = $statsService->getQuestionChoiceSummary($question);
-            $totalAnswers = $summary['total'];
-
-            $data->push([
-                'Вопрос' => 'ВОПРОС: ' . $question->title,
-                'Вариант' => null,
-                'Количество' => null,
-                'Процент' => null,
-                'Общий_Ответов' => $totalAnswers,
-            ]);
-
-            foreach ($summary['counts'] as $optionText => $count) {
-                $percent = $totalAnswers > 0 ? round(($count / $totalAnswers) * 100, 2) : 0;
+            if ($question->isChoice()) {
+                $summary = $statsService->getQuestionChoiceSummary($question);
+                $totalAnswers = $summary['total'];
 
                 $data->push([
-                    'Вопрос' => null,
-                    'Вариант' => $optionText,
-                    'Количество' => $count,
-                    'Процент' => $percent . '%',
-                    'Общий_Ответов' => null,
+                    'Вопрос' => 'ВОПРОС: ' . $question->title,
+                    'Вариант' => null,
+                    'Количество' => null,
+                    'Процент' => null,
+                    'Общий_Ответов' => $totalAnswers,
                 ]);
+
+                foreach ($summary['counts'] as $optionText => $count) {
+                    $percent = $totalAnswers > 0 ? round(($count / $totalAnswers) * 100, 2) : 0;
+
+                    $data->push([
+                        'Вопрос' => null,
+                        'Вариант' => $optionText,
+                        'Количество' => $count,
+                        'Процент' => $percent . '%',
+                        'Общий_Ответов' => null,
+                    ]);
+                }
+            } elseif ($question->isRating()) {
+                $summary = $statsService->getQuestionRatingSummary($question);
+                $totalAnswers = $summary['total'];
+
+                $data->push([
+                    'Вопрос' => 'ВОПРОС: ' . $question->title,
+                    'Вариант' => "Среднее: {$summary['average']} / 10 | Медиана: {$summary['median']} | NPS: {$summary['nps']}",
+                    'Количество' => null,
+                    'Процент' => null,
+                    'Общий_Ответов' => $totalAnswers,
+                ]);
+
+                foreach ($summary['counts'] as $score => $count) {
+                    $percent = $totalAnswers > 0 ? round(($count / $totalAnswers) * 100, 2) : 0;
+
+                    $data->push([
+                        'Вопрос' => null,
+                        'Вариант' => 'Оценка ' . $score,
+                        'Количество' => $count,
+                        'Процент' => $percent . '%',
+                        'Общий_Ответов' => null,
+                    ]);
+                }
             }
         }
 

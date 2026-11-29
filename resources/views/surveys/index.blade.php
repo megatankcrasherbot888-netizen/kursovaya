@@ -11,6 +11,13 @@
                     <button type="button" class="nav-link1" onclick="window.copyTextToClipboard('{{ session('link') }}').then(ok => ok && window.showToast('Ссылка на опрос скопирована в буфер обмена!', 'success'))">
                         Скопировать ссылку
                     </button>
+                    <button type="button"
+                            class="nav-link2 js-open-share"
+                            data-share-url="{{ session('link') }}"
+                            data-share-title="{{ session('link_title', 'Опрос SurveyHub') }}"
+                            data-share-id="{{ session('link_id', '') }}">
+                        QR-код и поделиться
+                    </button>
                 </div>
             </div>
         @endif
@@ -127,6 +134,15 @@
                                             Редактировать
                                         </a>
 
+                                        <button type="button"
+                                                class="nav-link2 js-open-share"
+                                                data-share-url="{{ route('surveys.show', $survey) }}"
+                                                data-share-title="{{ $survey->title }}"
+                                                data-share-id="{{ $survey->id }}">
+                                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                                            Поделиться
+                                        </button>
+
                                         <form action="{{ route('surveys.destroy', $survey) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
@@ -148,6 +164,15 @@
                                         <a href="{{ route('surveys.results', $survey) }}" class="nav-link2">
                                             Результаты
                                         </a>
+
+                                        <button type="button"
+                                                class="nav-link2 js-open-share"
+                                                data-share-url="{{ route('surveys.show', $survey) }}"
+                                                data-share-title="{{ $survey->title }}"
+                                                data-share-id="{{ $survey->id }}">
+                                            <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                                            Поделиться
+                                        </button>
                                     @endif
                                 </div>
 

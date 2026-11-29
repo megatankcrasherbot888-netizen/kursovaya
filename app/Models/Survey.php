@@ -64,7 +64,7 @@ class Survey extends Model
 
             if (in_array($currentQuestion->type, ['single_choice', 'dropdown'], true)) {
                 $chosenValue = $submittedAnswers[$currentId] ?? null;
-                if ($chosenValue !== null && $chosenValue !== '') {
+                if (is_scalar($chosenValue) && (string) $chosenValue !== '') {
                     $option = $currentQuestion->options->first(function ($opt) use ($chosenValue) {
                         return (string) $opt->id === (string) $chosenValue;
                     });
@@ -159,7 +159,10 @@ class Survey extends Model
     {
         return $query
             ->where('is_blocked', false)
-            ->where('start_date', '<=', now())
+            ->where(function (Builder $q) {
+                $q->whereNull('start_date')
+                    ->orWhere('start_date', '<=', now());
+            })
             ->where(function (Builder $q) {
                 $q->whereNull('end_date')
                     ->orWhere('is_infinite', true)

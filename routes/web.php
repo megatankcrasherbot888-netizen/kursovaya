@@ -35,18 +35,26 @@ Route::middleware('auth')->group(function () {
     Route::get('/surveys/{survey}/export/{format}', [SurveyResultsController::class, 'export'])->name('surveys.export');
 
     // ИИ-отчет
-    Route::post('/surveys/{survey}/generate-ai-report', [SurveyAiReportController::class, 'generate'])->name('surveys.ai-report.generate');
+    Route::post('/surveys/{survey}/generate-ai-report', [SurveyAiReportController::class, 'generate'])
+        ->middleware('throttle:10,1')
+        ->name('surveys.ai-report.generate');
     Route::get('/surveys/{survey}/ai-report-status', [SurveyAiReportController::class, 'status'])->name('surveys.ai-report.status');
 
     // Биллинг и монетизация
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
-    Route::post('/billing/subscribe/yookassa', [BillingController::class, 'subscribeYooKassa'])->name('billing.subscribe.yookassa');
+    Route::post('/billing/subscribe/yookassa', [BillingController::class, 'subscribeYooKassa'])
+        ->middleware('throttle:15,1')
+        ->name('billing.subscribe.yookassa');
     Route::get('/billing/return/{payment}', [BillingController::class, 'returnFromYooKassa'])->name('billing.return');
     Route::get('/billing/mock/{payment}', [BillingController::class, 'mockCheckout'])->name('billing.mock_checkout');
     Route::post('/billing/mock/{payment}/confirm', [BillingController::class, 'mockConfirm'])->name('billing.mock_confirm');
-    Route::post('/billing/subscribe/balance', [BillingController::class, 'subscribeFromBalance'])->name('billing.subscribe.balance');
+    Route::post('/billing/subscribe/balance', [BillingController::class, 'subscribeFromBalance'])
+        ->middleware('throttle:15,1')
+        ->name('billing.subscribe.balance');
     Route::post('/billing/payments/{payment}/cancel', [BillingController::class, 'cancelPayment'])->name('billing.payment.cancel');
-    Route::post('/billing/payout', [BillingController::class, 'requestPayout'])->name('billing.payout.store');
+    Route::post('/billing/payout', [BillingController::class, 'requestPayout'])
+        ->middleware('throttle:15,1')
+        ->name('billing.payout.store');
 });
 
 // Публичный вебхук ЮKassa
@@ -56,7 +64,12 @@ Route::post('/webhooks/yookassa', [YooKassaWebhookController::class, 'handle'])-
 Route::get('/surveys', [SurveyController::class, 'index'])->name('surveys.index');
 Route::get('/surveys/{survey}', [SurveyResponseController::class, 'show'])->name('surveys.show');
 Route::get('/surveys/{survey}/results', [SurveyResultsController::class, 'show'])->name('surveys.results');
-Route::post('/surveys/{survey}', [SurveyResponseController::class, 'store'])->name('surveys.store_answer');
+Route::get('/surveys/{survey}/results-live', [SurveyResultsController::class, 'liveData'])
+    ->middleware('throttle:60,1')
+    ->name('surveys.results.live');
+Route::post('/surveys/{survey}', [SurveyResponseController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('surveys.store_answer');
 
 // Админ-панель
 Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () {

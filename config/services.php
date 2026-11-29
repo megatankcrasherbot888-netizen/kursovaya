@@ -40,6 +40,7 @@ return [
         'model'      => env('GIGACHAT_MODEL', 'GigaChat-2'),
         'oauth_url'  => env('GIGACHAT_OAUTH_URL', 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'),
         'api_url'    => env('GIGACHAT_API_URL', 'https://gigachat.devices.sberbank.ru/api/v1/chat/completions'),
+        'max_tokens' => (int) env('GIGACHAT_MAX_TOKENS', 3500),
         'verify_ssl' => filter_var(env('GIGACHAT_VERIFY_SSL', false), FILTER_VALIDATE_BOOLEAN),
     ],
 

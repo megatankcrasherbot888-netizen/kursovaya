@@ -56,7 +56,7 @@ class SurveyController extends Controller
             ->withQueryString();
 
         $completedSurveyIds = Auth::check()
-            ? SurveyEntry::where('user_id', Auth::id())->pluck('survey_id')->toArray()
+            ? SurveyEntry::where('user_id', Auth::id())->distinct()->pluck('survey_id')->toArray()
             : json_decode((string) $request->cookie('completed_surveys', '[]'), true);
 
         return view('surveys.index', [
@@ -90,7 +90,9 @@ class SurveyController extends Controller
         $redirect = redirect()->route('surveys.index', ['my' => 1])->with('success', 'Опрос успешно создан!');
 
         if ($survey->access_type === 'link') {
-            $redirect->with('link', route('surveys.show', $survey));
+            $redirect->with('link', route('surveys.show', $survey))
+                ->with('link_title', $survey->title)
+                ->with('link_id', $survey->id);
         }
 
         return $redirect;

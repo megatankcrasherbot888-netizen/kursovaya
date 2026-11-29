@@ -14,12 +14,20 @@ class Question extends Model
         'dropdown',
     ];
 
+    public const PUBLIC_STATS_TYPES = [
+        'single_choice',
+        'multiple_choice',
+        'dropdown',
+        'rating_scale',
+    ];
+
     public const TYPES = [
         'single_choice',
         'multiple_choice',
         'dropdown',
         'text_input',
         'file_upload',
+        'rating_scale',
     ];
 
     protected $guarded = [];
@@ -39,6 +47,11 @@ class Question extends Model
     public function isChoice(): bool
     {
         return in_array($this->type, self::CHOICE_TYPES, true);
+    }
+
+    public function isRating(): bool
+    {
+        return $this->type === 'rating_scale';
     }
 
     public function options(): HasMany

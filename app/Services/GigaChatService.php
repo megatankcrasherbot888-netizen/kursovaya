@@ -77,7 +77,7 @@ class GigaChatService
      * @param  array<int, array{role: string, content: string}>  $messages
      * @throws \RuntimeException
      */
-    public function chat(array $messages, float $temperature = 0.7): string
+    public function chat(array $messages, float $temperature = 0.5, ?int $maxTokens = null): string
     {
         $token = $this->getAccessToken();
         $verifySsl = (bool) config('services.gigachat.verify_ssl', false);
@@ -88,19 +88,20 @@ class GigaChatService
             'model' => $model,
             'messages' => $messages,
             'temperature' => $temperature,
+            'max_tokens' => $maxTokens ?? (int) config('services.gigachat.max_tokens', 3500),
             'stream' => false,
         ];
 
         $response = Http::withToken($token)
             ->withOptions(['verify' => $verifySsl])
-            ->timeout(60)
+            ->timeout(90)
             ->post($apiUrl, $payload);
 
         if ($response->status() === 401) {
             $token = $this->getAccessToken(true);
             $response = Http::withToken($token)
                 ->withOptions(['verify' => $verifySsl])
-                ->timeout(60)
+                ->timeout(90)
                 ->post($apiUrl, $payload);
         }
 

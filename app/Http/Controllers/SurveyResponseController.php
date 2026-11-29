@@ -21,7 +21,8 @@ class SurveyResponseController extends Controller
         $user = Auth::user();
         $isCreator = $user !== null && $user->id === $survey->user_id;
         $isAdminPreview = $user !== null && $user->is_admin && $request->boolean('preview');
-        $isPreview = $isCreator || $isAdminPreview;
+        $isAdminBlockedPreview = $user !== null && $user->is_admin && $survey->is_blocked;
+        $isPreview = $isCreator || $isAdminPreview || $isAdminBlockedPreview;
 
         if ($isPreview) {
             $survey->load('questions.options', 'user');
@@ -53,9 +54,15 @@ class SurveyResponseController extends Controller
         }
 
         $survey->load('questions.options');
-        $survey->increment('views');
 
-        session(['survey_start_' . $survey->id => now()->toIso8601String()]);
+        if (!$request->session()->has('errors')) {
+            $survey->increment('views');
+        }
+
+        $sessionKey = 'survey_start_' . $survey->id;
+        if (!session()->has($sessionKey)) {
+            session([$sessionKey => now()->toIso8601String()]);
+        }
 
         return view('surveys.show', [
             'survey' => $survey,
@@ -240,11 +247,17 @@ class SurveyResponseController extends Controller
                 $messages["{$field}.max"] = 'Текстовый ответ не должен превышать 5000 символов.';
             } elseif (in_array($question->type, ['single_choice', 'dropdown'], true)) {
                 $optionIds = $question->options->pluck('id')->map(fn ($id) => (string) $id)->all();
+                $fieldRules[] = 'string';
                 $fieldRules[] = Rule::in($optionIds);
             } elseif ($question->type === 'multiple_choice') {
                 $fieldRules[] = 'array';
                 $optionIds = $question->options->pluck('id')->map(fn ($id) => (string) $id)->all();
                 $rules["{$field}.*"] = ['string', Rule::in($optionIds)];
+            } elseif ($question->type === 'rating_scale') {
+                $fieldRules[] = 'integer';
+                $fieldRules[] = 'between:1,10';
+                $messages["{$field}.integer"] = 'Выберите оценку от 1 до 10.';
+                $messages["{$field}.between"] = 'Выберите оценку от 1 до 10.';
             }
 
             $rules[$field] = $fieldRules;

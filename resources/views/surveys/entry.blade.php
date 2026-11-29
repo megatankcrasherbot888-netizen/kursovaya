@@ -5,9 +5,14 @@
 
             if (request('from') === 'results') {
                 $backUrl = route('surveys.results', $entry->survey->id);
+            } elseif (request('from') === 'taken' && $entry->user) {
+                $backUrl = route('user.profile', [$entry->user, 'tab' => 'taken']);
             } elseif (request('from_profile') == 1) {
                 $backUrl = route('user.profile', $entry->survey->user);
             }
+
+            $canViewResults = !$entry->survey->is_blocked
+                && (in_array($entry->survey->access_type, ['public', 'registered'], true) || $entry->survey->canBeManagedBy(Auth::user()));
         @endphp
 
         @if(session('success'))
@@ -93,6 +98,9 @@
                             @endphp
                             <div class="answer-text">{{ $optionText }}</div>
 
+                        @elseif($answers->first()->question->type === 'rating_scale')
+                            <span class="badge badge-purple tabular-nums">Оценка: {{ $answers->first()->value }} / 10</span>
+
                         @else
                             <div class="answer-text">{{ $answers->first()->value }}</div>
                         @endif
@@ -103,10 +111,12 @@
             @endforelse
         </div>
 
-        <div>
-            <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1">
-                Посмотреть общую статистику
-            </a>
-        </div>
+        @if($canViewResults)
+            <div>
+                <a href="{{ route('surveys.results', $entry->survey->id) }}" class="nav-link1">
+                    Посмотреть общую статистику
+                </a>
+            </div>
+        @endif
     </div>
 </x-app-layout>

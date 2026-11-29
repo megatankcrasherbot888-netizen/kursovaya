@@ -26,6 +26,12 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="error-alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <form method="GET" action="{{ route('admin.users') }}" class="admin-search-form">
             <input type="text"
                    name="search"

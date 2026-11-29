@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\MonetizationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -67,6 +68,10 @@ class AdminController extends Controller
 
     public function toggleBanUser(User $user): RedirectResponse
     {
+        if ($user->is_admin || $user->id === Auth::id()) {
+            return back()->with('error', 'Нельзя заблокировать администратора.');
+        }
+
         $user->update(['is_banned' => !$user->is_banned]);
 
         $message = $user->is_banned

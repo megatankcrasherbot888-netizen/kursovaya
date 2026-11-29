@@ -22,6 +22,8 @@ class SurveyRawSheet implements FromCollection, WithHeadings, WithMapping, Shoul
         return QuestionAnswer::query()
             ->with(['question.options', 'surveyEntry.user'])
             ->whereHas('question', fn ($q) => $q->where('survey_id', $this->surveyId))
+            ->orderBy('survey_entry_id')
+            ->orderBy('id')
             ->get();
     }
 
