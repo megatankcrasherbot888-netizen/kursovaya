@@ -1370,6 +1370,7 @@ function initSurveyBuilder() {
             window.setSurveyType(tpl.surveyType);
             window.updateQuestionNumbers();
             window.syncBranchSelects();
+            if (restoreBanner) restoreBanner.style.display = 'none';
             scheduleBuilderDraftSave();
         });
     });
@@ -1973,8 +1974,10 @@ function initResultsCharts() {
         state.latestEntryId = payload.latest_entry_id ?? state.latestEntryId;
 
         const setStatText = (key, val) => {
-            const el = document.querySelector(`[data-live-stat="${key}"]`);
-            if (el && val !== undefined && val !== null) el.textContent = val;
+            if (val === undefined || val === null) return;
+            document.querySelectorAll(`[data-live-stat="${key}"]`).forEach((el) => {
+                el.textContent = val;
+            });
         };
 
         setStatText('total_entries', payload.total_entries);
@@ -2276,7 +2279,7 @@ function initShareModal() {
 
         const cleanTitle = String(title || '').trim();
         currentSurveyId = String(surveyId || '').trim();
-        if (nameEl) nameEl.textContent = cleanTitle || 'Опрос SurveyHub';
+        if (nameEl) nameEl.textContent = cleanTitle || 'Опрос Бланк';
         if (urlInput) urlInput.value = url;
 
         if (tgLink) {

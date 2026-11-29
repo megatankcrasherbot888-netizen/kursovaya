@@ -37,7 +37,7 @@
                     @elseif($authorIsPro)
                         <span class="badge-pro">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                            PRO
+                            ПРО
                         </span>
                     @endif
                 </p>
@@ -51,8 +51,8 @@
                     <strong>Режим предпросмотра.</strong> Вы видите опрос так, как его видят респонденты. Отправка ответов отключена, просмотры не учитываются.
                 </div>
                 <div class="preview-banner-actions">
-                    <a href="{{ route('surveys.create', ['edit' => $survey->id]) }}" class="nav-link1 btn-sm">Редактировать</a>
-                    <a href="{{ route('surveys.results', $survey->id) }}" class="nav-link2 btn-sm">Результаты</a>
+                    <a href="{{ route('surveys.create', array_filter(['edit' => $survey->id, 'from' => request('from')])) }}" class="nav-link1 btn-sm">Редактировать</a>
+                    <a href="{{ route('surveys.results', array_filter(['survey' => $survey->id, 'from' => request('from')])) }}" class="nav-link2 btn-sm">Результаты</a>
                 </div>
             </div>
         @endif

@@ -4,7 +4,7 @@
         <div class="admin-header-bar">
             <div>
                 <span class="badge badge-purple">Администрирование</span>
-                <h1>Финансы и выплаты</h1>
+                <h1>Финансы и подписки</h1>
             </div>
 
             <div class="admin-nav">
@@ -32,10 +32,10 @@
             </div>
         @endif
 
-        {{-- 4 сводные KPI-карточки --}}
-        <div class="admin-finance-stats">
+        {{-- Сводные KPI-карточки подписок --}}
+        <div class="admin-finance-stats is-two-col">
             <div class="admin-kpi-card">
-                <span class="kpi-label">Выручка от Pro-подписок</span>
+                <span class="kpi-label">Выручка от Про-подписок</span>
                 <div class="kpi-value text-purple">
                     {{ number_format($kpi['total_revenue'] ?? 0, 2, ',', ' ') }} ₽
                 </div>
@@ -43,13 +43,14 @@
             </div>
 
             <div class="admin-kpi-card">
-                <span class="kpi-label">Активных Pro-подписок</span>
+                <span class="kpi-label">Активных Про-подписок</span>
                 <div class="kpi-value text-accent">
                     {{ $kpi['active_pro'] ?? 0 }}
                 </div>
-                <span class="kpi-subtext">Пользователи с активным Pro</span>
+                <span class="kpi-subtext">Пользователи с активным Про</span>
             </div>
 
+            {{-- [PARTNER_MONETIZATION_PAUSED]
             <div class="admin-kpi-card">
                 <span class="kpi-label">Заявок на вывод в ожидании</span>
                 <div class="kpi-value {{ ($kpi['pending_payouts'] ?? 0) > 0 ? 'text-warning' : '' }}">
@@ -65,9 +66,10 @@
                 </div>
                 <span class="kpi-subtext">По одобренным заявкам</span>
             </div>
+            --}}
         </div>
 
-        {{-- Таблица: Заявки авторов на вывод средств --}}
+        {{-- [PARTNER_MONETIZATION_PAUSED] Таблица: Заявки авторов на вывод средств
         <div class="glass-card">
             <div class="section-title-row">
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -152,7 +154,6 @@
                             @endif
                         @endforelse
 
-                        {{-- Обработанные заявки --}}
                         @foreach($processedPayouts as $payout)
                             <tr>
                                 <td class="text-secondary">#{{ $payout->id }}</td>
@@ -192,11 +193,12 @@
                 </table>
             </div>
         </div>
+        --}}
 
         {{-- Таблица: История оплат подписки Pro --}}
         <div class="glass-card">
             <div class="section-title-row">
-                <h2>История оплат подписки SurveyHub Pro</h2>
+                <h2>История оплат подписки Бланк Про</h2>
             </div>
 
             <div class="admin-table-wrapper">
@@ -231,7 +233,7 @@
                                     @elseif($pm->provider === 'balance')
                                         <span class="badge badge-gold">С баланса</span>
                                     @else
-                                        <span class="badge badge-muted">Демо (Mock)</span>
+                                        <span class="badge badge-muted">Демо-режим</span>
                                     @endif
                                 </td>
                                 <td class="text-brand" style="font-weight: 600;">

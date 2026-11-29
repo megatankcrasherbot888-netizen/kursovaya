@@ -38,7 +38,7 @@
                         @elseif($resAuthorIsPro)
                             <span class="badge-pro">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                                PRO
+                                ПРО
                             </span>
                         @endif
                     </span>
@@ -55,9 +55,9 @@
                         aria-pressed="true"
                         title="Автообновление результатов каждые 5 секунд">
                     <span class="live-dot" aria-hidden="true"></span>
-                    <span>Live</span>
+                    <span>Онлайн</span>
                 </button>
-                @if($canManage || $survey->access_type === 'public')
+                @if($canManage)
                     <button type="button"
                             class="nav-link2 js-open-share"
                             data-share-url="{{ route('surveys.show', $survey) }}"
@@ -141,7 +141,7 @@
                     <h3 data-live-stat="total_entries">{{ $stats['total_entries'] ?? 0 }}</h3>
                     <div class="stat-subtext">
                         @if($isFilterActive ?? false)
-                            По текущему срезу (всего: {{ $stats['unfiltered_total_entries'] ?? 0 }})
+                            По текущему срезу (всего: <span class="tabular-nums" data-live-stat="unfiltered_total_entries">{{ $stats['unfiltered_total_entries'] ?? 0 }}</span>)
                         @else
                             Всего заполненных анкет
                         @endif
@@ -393,12 +393,12 @@
 
             <div class="pro-paywall-card">
                 <div class="paywall-badge-row">
-                    <span class="badge badge-gold">SurveyHub Pro</span>
+                    <span class="badge badge-gold">Бланк Про</span>
                     <span class="paywall-price-pill">299 ₽ / 30 дней</span>
                 </div>
-                <h2>Расширенная аналитика, ИИ-отчет GigaChat и экспорт доступны в Pro</h2>
+                <h2>Расширенная аналитика, ИИ-отчет GigaChat и экспорт доступны в Бланк Про</h2>
                 <p class="paywall-desc">
-                    Подключите подписку SurveyHub Pro, чтобы разблокировать профессиональные инструменты анализа результатов вашего опроса:
+                    Подключите подписку Бланк Про, чтобы разблокировать профессиональные инструменты анализа результатов вашего опроса:
                 </p>
                 <div class="paywall-features-grid">
                     <div class="paywall-feature-item">
@@ -458,14 +458,14 @@
                 </div>
                 <div class="paywall-cta-row">
                     <a href="{{ route('billing.index') }}" class="nav-link1">
-                        Подключить SurveyHub Pro — 299 ₽ / мес →
+                        Подключить Бланк Про — 299 ₽ / мес →
                     </a>
-                    <span class="paywall-hint">Активация через ЮKassa или с партнерского баланса</span>
+                    <span class="paywall-hint">Безопасная оплата через ЮKassa (карта, СБП, ЮMoney)</span>
                 </div>
             </div>
         @else
             <div class="stat-card">
-                Вы просматриваете публичные результаты — отображается только обезличенная статистика по вопросам с выбором вариантов. Текстовые ответы, загруженные файлы и полная аналитика доступны только автору опроса.
+                Вы просматриваете публичные результаты — отображается только обезличенная статистика по вопросам с выбором вариантов и шкалой оценки. Текстовые ответы, загруженные файлы и полная аналитика доступны только автору опроса.
             </div>
         @endif
 

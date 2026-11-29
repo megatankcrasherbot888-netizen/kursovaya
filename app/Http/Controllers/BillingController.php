@@ -75,7 +75,7 @@ class BillingController extends Controller
         try {
             $paymentData = $yooKassa->createPayment(
                 $payment,
-                'Подписка SurveyHub Pro на ' . MonetizationService::PRO_DURATION_DAYS . ' дней',
+                'Подписка Бланк Про на ' . MonetizationService::PRO_DURATION_DAYS . ' дней',
                 route('billing.return', $payment)
             );
 
@@ -118,7 +118,7 @@ class BillingController extends Controller
 
         $monetization->activateProForPayment($payment);
 
-        return redirect()->route('billing.index')->with('success', 'Подписка SurveyHub Pro успешно активирована (Тестовый режим)!');
+        return redirect()->route('billing.index')->with('success', 'Подписка Бланк Про успешно активирована (Тестовый режим)!');
     }
 
     public function returnFromYooKassa(Payment $payment, YooKassaService $yooKassa, MonetizationService $monetization): RedirectResponse
@@ -126,7 +126,7 @@ class BillingController extends Controller
         abort_unless($payment->user_id === Auth::id(), 403);
 
         if ($payment->status === 'succeeded') {
-            return redirect()->route('billing.index')->with('success', 'Подписка SurveyHub Pro активирована!');
+            return redirect()->route('billing.index')->with('success', 'Подписка Бланк Про активирована!');
         }
 
         if ($payment->provider === 'yookassa' && $payment->external_id) {
@@ -135,7 +135,7 @@ class BillingController extends Controller
 
                 if ($status === 'succeeded') {
                     $monetization->activateProForPayment($payment);
-                    return redirect()->route('billing.index')->with('success', 'Подписка SurveyHub Pro активирована!');
+                    return redirect()->route('billing.index')->with('success', 'Подписка Бланк Про активирована!');
                 }
 
                 if ($status === 'canceled') {
@@ -169,7 +169,7 @@ class BillingController extends Controller
 
                 if ($status === 'succeeded') {
                     $monetization->activateProForPayment($payment);
-                    return redirect()->route('billing.index')->with('success', 'Платеж уже прошел — подписка SurveyHub Pro активирована!');
+                    return redirect()->route('billing.index')->with('success', 'Платеж уже прошел — подписка Бланк Про активирована!');
                 }
             } catch (\Throwable $e) {
                 // Ignore API check errors on cancel
@@ -189,7 +189,7 @@ class BillingController extends Controller
 
         try {
             $monetization->purchaseProFromBalance(Auth::user());
-            return redirect()->route('billing.index')->with('success', 'Подписка SurveyHub Pro успешно приобретена с баланса!');
+            return redirect()->route('billing.index')->with('success', 'Подписка Бланк Про успешно приобретена с баланса!');
         } catch (\RuntimeException $e) {
             return back()->withErrors(['balance' => $e->getMessage()]);
         }

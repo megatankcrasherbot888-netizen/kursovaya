@@ -527,7 +527,7 @@ class DatabaseSeeder extends Seeder
             'order' => 3,
             'is_required' => false,
         ]);
-        $rq3_builder = QuestionOption::create(['question_id' => $rq3->id, 'option_text' => 'Drag-and-Drop конструктор']);
+        $rq3_builder = QuestionOption::create(['question_id' => $rq3->id, 'option_text' => 'Визуальный конструктор']);
         $rq3_branch = QuestionOption::create(['question_id' => $rq3->id, 'option_text' => 'Опросы с ветвлением']);
         $rq3_analytics = QuestionOption::create(['question_id' => $rq3->id, 'option_text' => 'Подробная аналитика и графики']);
         $rq3_ai = QuestionOption::create(['question_id' => $rq3->id, 'option_text' => 'ИИ-отчёты GigaChat']);
@@ -601,7 +601,7 @@ class DatabaseSeeder extends Seeder
             22 => 'Сделайте более быстрый вход по одноразовому коду на мобильной версии.',
             24 => 'На смартфоне хотелось бы крупнее кнопки переключения между шагами ветвления.',
             26 => 'Мобильная версия работает плавно, удобно проходить опросы в дороге.',
-            29 => 'Добавьте push-уведомления о новых ответах для мобильного браузера.',
+            29 => 'Добавьте уведомления о новых ответах для мобильного браузера.',
             31 => 'Иногда открываю статистику со смартфона — компактные карточки очень выручают.',
             34 => 'Для быстрой работы с телефона не хватает автосохранения выбранных ответов.',
             37 => 'Быстрый вход с мобильного и понятная шкала 1–10 — супер!',

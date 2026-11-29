@@ -51,7 +51,7 @@ class MonetizationTest extends TestCase
         $aiResponse->assertStatus(403);
         $aiResponse->assertJson([
             'status' => 'failed',
-            'message' => 'ИИ-аналитика GigaChat доступна по подписке SurveyHub Pro.',
+            'message' => 'ИИ-аналитика GigaChat доступна по подписке Бланк Про.',
         ]);
 
         // 2. Попытка экспорта (xlsx, csv, pdf) -> 403

@@ -171,7 +171,7 @@ class MonetizationService
                 'survey_id' => null,
                 'type' => 'pro_purchase',
                 'amount' => -self::PRO_PRICE_RUB,
-                'description' => 'Оплата подписки SurveyHub Pro с баланса',
+                'description' => 'Оплата подписки Бланк Про с баланса',
             ]);
 
             $payment = Payment::create([

@@ -203,7 +203,7 @@ class SurveyResultsController extends Controller
     public function export(Survey $survey, string $format, SurveyStatsService $statsService): BinaryFileResponse|JsonResponse|RedirectResponse|\Illuminate\Http\Response
     {
         abort_unless($survey->canBeManagedBy(Auth::user()), 403);
-        abort_unless(Auth::user()->hasPro(), 403, 'Экспорт результатов доступен по подписке SurveyHub Pro.');
+        abort_unless(Auth::user()->hasPro(), 403, 'Экспорт результатов доступен по подписке Бланк Про.');
 
         $fileName = 'results_survey_' . $survey->id;
 

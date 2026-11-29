@@ -9,7 +9,10 @@
                 <rect x="20.7466" y="19.1206" width="24.0901" height="11" transform="rotate(44.7671 20.7466 19.1206)" fill="#FFC26D"/>
                 <rect x="30.0403" y="28.3389" width="38.507" height="11" transform="rotate(-45.2329 30.0403 28.3389)" fill="#FFC26D"/>
             </svg>
-            <span>SurveyHub</span>
+            <span class="nav-brand-text">
+                <span class="nav-brand-title">Бланк</span>
+                <span class="nav-brand-sub">онлайн-опросы</span>
+            </span>
         </a>
 
         <nav class="nav-links" aria-label="Основная навигация">
@@ -58,7 +61,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
                             </span>
                         @elseif($navIsPro)
-                            <span class="nav-role-icon is-pro" title="SurveyHub Pro" aria-label="SurveyHub Pro">
+                            <span class="nav-role-icon is-pro" title="Бланк Про" aria-label="Бланк Про">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
                             </span>
                         @endif
@@ -91,12 +94,15 @@
                                 @elseif($navIsPro)
                                     <span class="badge-pro">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                                        SurveyHub Pro до {{ $navUser->pro_expires_at?->format('d.m.Y') }}
+                                        Бланк Про до {{ $navUser->pro_expires_at?->format('d.m.Y') }}
                                     </span>
                                 @else
+                                    {{-- [PARTNER_MONETIZATION_PAUSED]
                                     <span class="badge badge-muted tabular-nums">
                                         Баланс: {{ number_format((float) $navUser->balance, 2, ',', ' ') }} ₽
                                     </span>
+                                    --}}
+                                    <span class="badge badge-muted">Бесплатный тариф</span>
                                 @endif
                             </div>
                         </div>
@@ -123,7 +129,7 @@
                                     <rect width="20" height="14" x="2" y="5" rx="2"/>
                                     <line x1="2" x2="22" y1="10" y2="10"/>
                                 </svg>
-                                <span>Подписка и доход</span>
+                                <span>Подписка Про</span>
                             </a>
 
                             <button type="button" class="user-dropdown-item user-dropdown-theme-btn" onclick="toggleTheme()" role="menuitem">
@@ -235,7 +241,7 @@
                         @elseif($mobIsPro)
                             <span class="badge-pro">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                                PRO
+                                ПРО
                             </span>
                         @endif
                     </div>
@@ -256,7 +262,7 @@
                     Конструктор
                 </a>
                 <a href="{{ route('billing.index') }}" class="mobile-nav-link {{ request()->routeIs('billing.*') ? 'active' : '' }}" @click="mobileMenuOpen = false">
-                    Подписка и доход
+                    Подписка Про
                 </a>
                 @if($mobIsAdmin)
                     <a href="{{ route('admin.surveys') }}" class="mobile-nav-link {{ request()->routeIs('admin.*') ? 'active' : '' }}" @click="mobileMenuOpen = false">

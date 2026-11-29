@@ -16,21 +16,23 @@
                         @if(Auth::user()->is_admin)
                             <span class="badge badge-purple">Безлимитный доступ (Администратор)</span>
                         @elseif(Auth::user()->hasPro())
-                            <span class="badge badge-gold">SurveyHub Pro до {{ Auth::user()->pro_expires_at?->format('d.m.Y') }}</span>
+                            <span class="badge badge-gold">Бланк Про до {{ Auth::user()->pro_expires_at?->format('d.m.Y') }}</span>
                         @else
                             <span class="text-secondary">Бесплатный тариф</span>
                         @endif
                     </strong>
                 </div>
+                {{-- [PARTNER_MONETIZATION_PAUSED]
                 <div class="profile-summary-divider">
                     <span class="profile-summary-label">Баланс автора</span>
                     <strong class="profile-summary-balance tabular-nums">
                         {{ number_format(Auth::user()->balance, 2, ',', ' ') }} ₽
                     </strong>
                 </div>
+                --}}
             </div>
             <a href="{{ route('billing.index') }}" class="nav-link1">
-                Управлять подпиской и доходом →
+                Управление подпиской →
             </a>
         </div>
 

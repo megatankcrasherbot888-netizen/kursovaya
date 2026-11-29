@@ -1659,4 +1659,115 @@ class SurveyWorkflowTest extends TestCase
         $user->refresh();
         $this->assertNull($user->avatar_path);
     }
+
+    public function test_share_button_is_hidden_in_public_catalog_and_public_results_but_visible_to_owner(): void
+    {
+        $author = User::factory()->create();
+        $other = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $survey = Survey::create([
+            'user_id' => $author->id,
+            'title' => 'Share Visibility Survey',
+            'access_type' => 'public',
+            'is_infinite' => true,
+            'start_date' => Carbon::now()->subHour(),
+        ]);
+
+        // 1. Public catalog for guest & other user -> NO share button
+        $this->get(route('surveys.index'))
+            ->assertOk()
+            ->assertSee('Share Visibility Survey')
+            ->assertDontSee('js-open-share');
+
+        $this->actingAs($other)->get(route('surveys.index'))
+            ->assertOk()
+            ->assertSee('Share Visibility Survey')
+            ->assertDontSee('js-open-share');
+
+        // 2. "My surveys" for author -> HAS share button
+        $this->actingAs($author)->get(route('surveys.index', ['my' => 1]))
+            ->assertOk()
+            ->assertSee('Share Visibility Survey')
+            ->assertSee('js-open-share');
+
+        // 3. Results page: guest & other user do NOT see share button; author & admin DO
+        auth()->logout();
+        $this->get(route('surveys.results', $survey))
+            ->assertOk()
+            ->assertDontSee('js-open-share');
+
+        $this->actingAs($other)->get(route('surveys.results', $survey))
+            ->assertOk()
+            ->assertDontSee('js-open-share');
+
+        $this->actingAs($author)->get(route('surveys.results', $survey))
+            ->assertOk()
+            ->assertSee('js-open-share');
+
+        $this->actingAs($admin)->get(route('surveys.results', $survey))
+            ->assertOk()
+            ->assertSee('js-open-share');
+    }
+
+    public function test_homepage_displays_monthly_top_popular_public_surveys_ordered_by_current_month_entries(): void
+    {
+        $author = User::factory()->create();
+
+        $createSurveyWithEntries = function (
+            string $title,
+            int $entriesCount,
+            array $overrides = [],
+            ?Carbon $entryCreatedAt = null
+        ) use ($author): Survey {
+            $survey = Survey::create(array_merge([
+                'user_id' => $author->id,
+                'title' => $title,
+                'access_type' => 'public',
+                'is_infinite' => true,
+                'is_blocked' => false,
+                'start_date' => Carbon::now()->subHour(),
+            ], $overrides));
+
+            for ($i = 0; $i < $entriesCount; $i++) {
+                $entry = SurveyEntry::create([
+                    'survey_id' => $survey->id,
+                    'user_id' => null,
+                    'duration' => 30,
+                ]);
+
+                if ($entryCreatedAt !== null) {
+                    $entry->created_at = $entryCreatedAt;
+                    $entry->updated_at = $entryCreatedAt;
+                    $entry->save();
+                }
+            }
+
+            return $survey;
+        };
+
+        $createSurveyWithEntries('Public 1 Monthly Entry', 1);
+        $createSurveyWithEntries('Public 5 Monthly Entries', 5);
+        $createSurveyWithEntries('Public 3 Monthly Entries', 3);
+        $createSurveyWithEntries('Public 2 Monthly Entries', 2);
+        $createSurveyWithEntries('Past Month Only 10 Entries', 10, ['views' => 5], Carbon::now()->subMonth()->subDays(2));
+        $createSurveyWithEntries('Public 0 Monthly Entries Lower Views', 0, ['views' => 0]);
+        $createSurveyWithEntries('Blocked 10 Monthly Entries', 10, ['is_blocked' => true]);
+        $createSurveyWithEntries('Link Only 10 Monthly Entries', 10, ['access_type' => 'link']);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $response->assertSeeInOrder([
+            'Public 5 Monthly Entries',
+            'Public 3 Monthly Entries',
+            'Public 2 Monthly Entries',
+            'Public 1 Monthly Entry',
+            'Past Month Only 10 Entries',
+        ]);
+
+        $response->assertDontSee('Public 0 Monthly Entries Lower Views');
+        $response->assertDontSee('Blocked 10 Monthly Entries');
+        $response->assertDontSee('Link Only 10 Monthly Entries');
+    }
 }

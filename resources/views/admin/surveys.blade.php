@@ -65,7 +65,7 @@
                                 $sAuthorIsAdmin = (bool) $survey->user->is_admin;
                                 $sAuthorIsPro = !$sAuthorIsAdmin && $survey->user->hasPro();
                             @endphp
-                            <a href="{{ route('admin.users', ['search' => $survey->user->name]) }}"
+                            <a href="{{ route('user.profile', $survey->user) }}"
                                class="author-link {{ $sAuthorIsAdmin ? 'user-name-admin is-admin' : ($sAuthorIsPro ? 'user-name-pro is-pro' : '') }}">
                                 {{ $survey->user->name }}
                             </a>

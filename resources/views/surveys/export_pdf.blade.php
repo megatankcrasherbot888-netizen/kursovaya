@@ -266,7 +266,7 @@
 <div class="pdf-footer">
     <table class="pdf-footer-table">
         <tr>
-            <td>SurveyHub · Аналитический отчёт</td>
+            <td>Бланк · Аналитический отчёт</td>
             <td class="text-right">Сформирован: {{ $generatedAt }}</td>
         </tr>
     </table>
@@ -278,7 +278,7 @@
 @endphp
 
 <div class="pdf-header">
-    <div class="brand-row">SurveyHub · Аналитический отчёт</div>
+    <div class="brand-row">Бланк · Аналитический отчёт</div>
     <h1 class="report-title">{{ $survey->title }}</h1>
     <div class="meta-line">
         Автор: <strong>{{ $survey->user?->name ?? 'Неизвестно' }}</strong>

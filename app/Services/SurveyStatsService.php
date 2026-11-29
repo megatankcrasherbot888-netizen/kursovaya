@@ -26,9 +26,9 @@ class SurveyStatsService
         ];
     }
 
-    public function getTopUsers(int $limit = 5, int $days = 30): array
+    public function getTopUsers(int $limit = 5): array
     {
-        $since = Carbon::now()->subDays($days);
+        $since = Carbon::now()->startOfMonth();
 
         return SurveyEntry::query()
             ->select('user_id', DB::raw('COUNT(DISTINCT survey_id) as total'))

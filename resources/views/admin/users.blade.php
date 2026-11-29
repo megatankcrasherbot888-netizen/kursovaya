@@ -50,7 +50,7 @@
                 <tr>
                     <th>Имя</th>
                     <th>Email</th>
-                    <th>Тариф и баланс</th>
+                    <th>Тариф</th>
                     <th>Создано опросов</th>
                     <th>Статус</th>
                     <th style="text-align: right;">Действия</th>
@@ -76,16 +76,18 @@
                                     <span class="badge-admin">Администратор</span>
                                 @elseif($rowIsPro)
                                     <span class="badge badge-gold">
-                                        PRO до {{ $user->pro_expires_at?->format('d.m.y') }}
+                                        ПРО до {{ $user->pro_expires_at?->format('d.m.y') }}
                                     </span>
                                 @else
                                     <span class="badge badge-muted">
                                         Бесплатный
                                     </span>
                                 @endif
+                                {{-- [PARTNER_MONETIZATION_PAUSED]
                                 <span class="text-brand" style="font-size: 0.8125rem; font-weight: 600;">
                                     {{ number_format((float) $user->balance, 2, ',', ' ') }} ₽
                                 </span>
+                                --}}
                             </div>
                         </td>
                         <td>

@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'SurveyHub') }}</title>
+    <title>Бланк — платформа онлайн-опросов и аналитики</title>
 
     <script>
         (function () {
-            const savedTheme = localStorage.getItem('surveyhub_theme');
+            const savedTheme = localStorage.getItem('blank_theme') || localStorage.getItem('surveyhub_theme');
             const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -88,7 +88,7 @@
         } else {
             html.removeAttribute('data-theme');
         }
-        localStorage.setItem('surveyhub_theme', nextTheme);
+        localStorage.setItem('blank_theme', nextTheme);
         window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: nextTheme } }));
     };
 </script>

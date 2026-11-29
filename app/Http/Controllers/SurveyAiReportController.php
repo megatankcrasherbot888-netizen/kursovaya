@@ -16,7 +16,7 @@ class SurveyAiReportController extends Controller
         if (!Auth::user()->hasPro()) {
             return response()->json([
                 'status' => 'failed',
-                'message' => 'ИИ-аналитика GigaChat доступна по подписке SurveyHub Pro.',
+                'message' => 'ИИ-аналитика GigaChat доступна по подписке Бланк Про.',
             ], 403);
         }
 
@@ -53,7 +53,7 @@ class SurveyAiReportController extends Controller
     public function status(Survey $survey): JsonResponse
     {
         abort_unless($survey->canBeManagedBy(Auth::user()), 403, 'Нет прав доступа к ИИ-отчету.');
-        abort_unless(Auth::user()->hasPro(), 403, 'ИИ-аналитика GigaChat доступна по подписке SurveyHub Pro.');
+        abort_unless(Auth::user()->hasPro(), 403, 'ИИ-аналитика GigaChat доступна по подписке Бланк Про.');
 
         return response()->json([
             'status' => $survey->ai_report_status ?? 'idle',

@@ -2,8 +2,8 @@
     <div class="mock-checkout-wrapper">
         <div class="mock-checkout-card glass-card">
             <div class="mock-checkout-head">
-                <span class="badge badge-purple">Тестовая касса ЮKassa (Demo)</span>
-                <h1>Оплата SurveyHub Pro (30 дней)</h1>
+                <span class="badge badge-purple">Тестовая касса ЮKassa</span>
+                <h1>Оплата Бланк Про (30 дней)</h1>
                 <p class="text-secondary">
                     Номер заказа: <strong class="tabular-nums">#{{ $payment->id }}</strong>
                 </p>

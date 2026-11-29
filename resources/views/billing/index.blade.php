@@ -2,10 +2,10 @@
     <div class="billing-container">
 
         <div class="billing-header">
-            <span class="badge badge-purple">Монетизация и подписка</span>
-            <h1>Управление подпиской и доходом</h1>
+            <span class="badge badge-purple">Подписка</span>
+            <h1>Бланк Про</h1>
             <p class="billing-subtitle">
-                Премиум-возможности аналитики SurveyHub Pro и партнерская программа вознаграждения авторов
+                Расширенная аналитика, ИИ-отчёты GigaChat и экспорт результатов опросов
             </p>
         </div>
 
@@ -37,15 +37,15 @@
             </div>
         @endif
 
-        {{-- Верхняя сетка: Pro-подписка и Партнерский баланс --}}
-        <div class="billing-top-grid">
+        {{-- Верхняя сетка: Про-подписка --}}
+        <div class="billing-top-grid is-single">
 
-            {{-- Карточка 1: Тариф SurveyHub Pro --}}
+            {{-- Карточка 1: Тариф Бланк Про --}}
             <div class="billing-card glass-card">
                 <div class="billing-card-header">
                     <div>
                         <span class="badge badge-gold">Тариф</span>
-                        <h2>SurveyHub Pro</h2>
+                        <h2>Бланк Про</h2>
                     </div>
                     <div class="billing-price-tag">
                         <span class="price-value">{{ number_format($proPrice, 0, ',', ' ') }} ₽</span>
@@ -121,10 +121,11 @@
                                 <span>Подключена ЮKassa (магазин {{ config('services.yookassa.shop_id') }})</span>
                             @else
                                 <svg class="ui-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 9V3"/><path d="M14 9V3"/><path d="M6.86 14.37 10 9h4l3.14 5.37a2 2 0 0 1-1.72 3.01H8.58a2 2 0 0 1-1.72-3.01Z"/><path d="M7 17.5h10"/></svg>
-                                <span>Демо-режим кассы (добавьте <code>YOOKASSA_SECRET_KEY</code> в .env для live-тестирования)</span>
+                                <span>Демо-режим кассы (добавьте <code>YOOKASSA_SECRET_KEY</code> в .env для реального тестирования)</span>
                             @endif
                         </div>
 
+                        {{-- [PARTNER_MONETIZATION_PAUSED]
                         <form method="POST" action="{{ route('billing.subscribe.balance') }}" style="margin-top: 6px;">
                             @csrf
                             @if($user->balance >= $proPrice)
@@ -140,15 +141,16 @@
                                 </span>
                             @endif
                         </form>
+                        --}}
                     </div>
                 @else
                     <div class="admin-notice-box">
-                        Вам доступны все преимущества SurveyHub Pro с правами администратора.
+                        Вам доступны все преимущества Бланк Про с правами администратора.
                     </div>
                 @endif
             </div>
 
-            {{-- Карточка 2: Партнерский баланс и вывод --}}
+            {{-- [PARTNER_MONETIZATION_PAUSED] Карточка 2: Партнерский баланс и вывод
             <div class="billing-card glass-card">
                 <div class="billing-card-header">
                     <div>
@@ -235,10 +237,11 @@
                     @endif
                 </div>
             </div>
+            --}}
 
         </div>
 
-        {{-- Секция: Монетизация моих опросов --}}
+        {{-- [PARTNER_MONETIZATION_PAUSED] Секция: Монетизация моих опросов
         <div class="monetization-section glass-card">
             <div class="section-title-row">
                 <div>
@@ -297,14 +300,15 @@
                 </div>
             @endif
         </div>
+        --}}
 
         {{-- Секция: История оплат подписки Pro --}}
         <div class="glass-card">
             <div class="section-title-row">
                 <div>
-                    <h2>История оплат подписки Pro</h2>
+                    <h2>История оплат подписки Про</h2>
                     <p class="section-description">
-                        Статусы платежей подписки SurveyHub Pro с возможностью продолжения или отмены незавершенных оплат
+                        Статусы платежей подписки Бланк Про с возможностью продолжения или отмены незавершенных оплат
                     </p>
                 </div>
             </div>
@@ -383,10 +387,9 @@
             </div>
         </div>
 
-        {{-- Секция: История заявок на вывод и журнал операций --}}
+        {{-- [PARTNER_MONETIZATION_PAUSED] Секция: История заявок на вывод и журнал операций
         <div class="billing-history-grid">
 
-            {{-- Таблица заявок на вывод --}}
             <div class="history-card glass-card">
                 <h3>Заявки на вывод средств</h3>
                 <div class="admin-table-wrapper">
@@ -435,7 +438,6 @@
                 </div>
             </div>
 
-            {{-- Журнал операций баланса и подписок --}}
             <div class="history-card glass-card">
                 <h3>Операции по балансу</h3>
                 <div class="admin-table-wrapper">
@@ -475,6 +477,7 @@
             </div>
 
         </div>
+        --}}
 
     </div>
 </x-app-layout>
